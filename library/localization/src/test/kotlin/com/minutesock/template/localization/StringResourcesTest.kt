@@ -17,7 +17,7 @@ class StringResourcesTest {
         resources.setLanguage("ES")
         assertEquals("es", resources.language.value)
         assertEquals("Atrás", resources.resolve(StringRes(TextKey.Back)))
-        assertEquals("Godot JVM Template", resources.resolve(StringRes(TextKey.AppName)))
+        assertEquals("GodotJvmTemplate", resources.resolve(StringRes(TextKey.AppName)))
         assertEquals("2 items", resources.plural(PluralKey.ItemCount, 2))
         resources.setLanguage("unknown")
         assertEquals("Back", resources.text(TextKey.Back))

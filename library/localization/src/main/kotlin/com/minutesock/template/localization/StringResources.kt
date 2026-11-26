@@ -25,7 +25,7 @@ data class LanguageCatalog(
 object EnglishCatalog {
     val value = LanguageCatalog(
         text = mapOf(
-            TextKey.AppName to "Godot JVM Template", TextKey.Back to "Back",
+            TextKey.AppName to "GodotJvmTemplate", TextKey.Back to "Back",
             TextKey.Welcome to "Welcome", TextKey.OpenCounter to "Open counter",
             TextKey.Increment to "Add item", TextKey.SwitchLanguage to "Español",
         ),

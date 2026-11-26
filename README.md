@@ -1,4 +1,4 @@
-# Godot JVM Template
+# GodotJvmTemplate
 
 A personal Kotlin/JVM game starter based on SlyFisher2Client's architecture.
 Godot lives only in `app`; feature logic and libraries remain engine independent.
