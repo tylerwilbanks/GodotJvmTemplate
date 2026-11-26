@@ -143,3 +143,43 @@ needs to be maintained separately.
 Named transitions remain hints; implement animations in app when needed. The
 current starters replace screens immediately. Feature controllers continue to
 emit engine-independent effects instead of depending on this navigation API.
+
+## Scene component example: counter panel
+
+The counter screen embeds `scene_component_counter_panel.tscn` from
+`app/scene/component`. Its root uses `SceneComponentCounterPanel`, with a panel,
+margin, label, and button hierarchy defined entirely in the component scene.
+`scene_counter.tscn` references that PackedScene as a persistent instance; Kotlin
+looks it up instead of building its layout or recreating it on each state update.
+
+The component has a deliberately small interface:
+
+```kotlin
+counterPanel.onIncrement = { controller.onEvent(ExampleEvent.Increment) }
+counterPanel.render(
+    countText = composition.strings.plural(PluralKey.ItemCount, state.count),
+    incrementText = composition.strings.text(TextKey.Increment),
+)
+```
+
+Set the input callback once during the parent screen's `_ready`. The component
+connects its button signal once in its own `_ready`; renders only update text.
+The parent observes controller state and language, resolves the localized copy,
+and calls `render`. The component owns no controller, navigation, count state,
+coroutine scope, or localization service. Embed another instance wherever this
+presentation is useful and provide that instance's text and callback separately.
+
+`SceneComponentPath.CounterPanel` registers the resource and its Kotlin type in
+the shared scene registry, alongside screen paths. Components are not navigation
+destinations, so do not add them to `NavDest` or `AppNavigator`.
+
+For components whose count changes at runtime, the same registry supports
+`parent.createScene<SceneComponentCounterPanel> { onIncrement = ... }` in app.
+Use that only for dynamic content; persistent instances belong in `.tscn` files.
+The configuration callback runs before `_ready`, so set callbacks and injected
+dependencies there, then call `render` after the component is ready. In the static
+example, children are ready before the parent screen's `_ready` runs.
+
+The engine smoke check verifies component instancing, localized rendering,
+forwarded input, stable instance identity during updates, and one controller
+increment per click after repeated renders.

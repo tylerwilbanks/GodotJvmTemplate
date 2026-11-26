@@ -40,7 +40,10 @@ or build with `gradlew.bat :app:installAddon :app:build` and open
 
 The welcome screen opens a counter; add items, switch English/Spanish on either
 screen, and navigate back. Language persists during the session; counter state
-resets on screen re-entry. Re-run the launcher after Kotlin changes to rebuild
+resets on screen re-entry. The counter panel is a reusable scene component with
+parent-provided text and an increment callback; see the
+[component example](docs/game-architecture.md#scene-component-example-counter-panel).
+Re-run the launcher after Kotlin changes to rebuild
 before playing. The addon and compiled output are generated locally and excluded
 from Git.
 

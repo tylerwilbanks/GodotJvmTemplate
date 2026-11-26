@@ -15,5 +15,4 @@ enum class ScenePath(
     Counter(sceneRoute("counter"), SceneCounter::class);
 }
 
-// Add SceneComponentPath.entries here when introducing reusable component scenes.
-val sceneRegistry = SceneRegistry<Node>(ScenePath.entries)
+val sceneRegistry = SceneRegistry<Node>(ScenePath.entries + SceneComponentPath.entries)

@@ -1,0 +1,26 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/main/kotlin/com/minutesock/template/godot/scene/component/SceneComponentCounterPanel.kt" id="1"]
+
+[node name="counter_panel" type="PanelContainer"]
+custom_minimum_size = Vector2(300, 0)
+script = ExtResource("1")
+
+[node name="margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="column" type="VBoxContainer" parent="margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="count" type="Label" parent="margin/column"]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="increment" type="Button" parent="margin/column"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)

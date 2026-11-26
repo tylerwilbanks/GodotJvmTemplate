@@ -25,13 +25,20 @@ func run():
     await settle()
     var counter = main.get_node_or_null("counter")
     if not expect(counter != null, "Counter screen did not load"): return
-    if not expect(counter.get_node("center/column/count").text == "0 items", "Initial count"): return
-    counter.get_node("center/column/increment").emit_signal("pressed")
+    var panel = counter.get_node("center/column/counter_panel")
+    var panel_id = panel.get_instance_id()
+    if not expect(panel.scene_file_path == "res://scene/component/scene_component_counter_panel.tscn", "Reusable component instance"): return
+    if not expect(counter.get_node("center/column/counter_panel/margin/column/count").text == "0 items", "Initial count"): return
+    counter.get_node("center/column/counter_panel/margin/column/increment").emit_signal("pressed")
     await settle()
-    if not expect(counter.get_node("center/column/count").text == "1 item", "Increment/plural"): return
+    if not expect(counter.get_node("center/column/counter_panel/margin/column/count").text == "1 item", "Increment/plural"): return
     counter.get_node("center/column/language").emit_signal("pressed")
     await settle()
-    if not expect(counter.get_node("center/column/count").text == "1 elemento", "Live localization"): return
+    if not expect(counter.get_node("center/column/counter_panel/margin/column/count").text == "1 elemento", "Live localization"): return
+    if not expect(counter.get_node("center/column/counter_panel").get_instance_id() == panel_id, "Component reused after rendering and language change"): return
+    counter.get_node("center/column/counter_panel/margin/column/increment").emit_signal("pressed")
+    await settle()
+    if not expect(counter.get_node("center/column/counter_panel/margin/column/count").text == "2 elementos", "One input callback after repeated renders"): return
     counter.get_node("center/column/back").emit_signal("pressed")
     await settle()
     welcome = main.get_node_or_null("welcome")
@@ -41,11 +48,11 @@ func run():
     await settle()
     counter = main.get_node_or_null("counter")
     if not expect(counter != null, "Counter re-entry"): return
-    if not expect(counter.get_node("center/column/count").text == "0 elementos", "Fresh scene controller"): return
+    if not expect(counter.get_node("center/column/counter_panel/margin/column/count").text == "0 elementos", "Fresh scene controller"): return
     counter.get_node("center/column/language").emit_signal("pressed")
     await settle()
-    if not expect(counter.get_node("center/column/count").text == "0 items", "English restored"): return
+    if not expect(counter.get_node("center/column/counter_panel/margin/column/count").text == "0 items", "English restored"): return
     main.queue_free()
     await settle()
-    print("SMOKE PASSED: navigation, state, localization, scene teardown")
+    print("SMOKE PASSED: navigation, component rendering/input/reuse, localization, scene teardown")
     quit(0)
