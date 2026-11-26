@@ -1,6 +1,7 @@
 package com.minutesock.template.godot.scene
 
 import com.minutesock.template.godot.*
+import com.minutesock.template.godot.util.navigator
 import com.minutesock.template.localization.TextKey
 import godot.annotation.Script
 import godot.api.Button
@@ -20,7 +21,7 @@ class SceneWelcome : Control(), AppScreen {
         val title = requireNotNull(getNodeAs<Label>("center/column/title"))
         val open = requireNotNull(getNodeAs<Button>("center/column/open_counter"))
         val language = requireNotNull(getNodeAs<Button>("center/column/language"))
-        open.pressed.connectLambda { composition.navigator.navigateTo(Destination.Counter) }
+        open.pressed.connectLambda { navigator.toCounter() }
         language.pressed.connectLambda {
             composition.strings.setLanguage(if (composition.strings.language.value == "en") "es" else "en")
         }

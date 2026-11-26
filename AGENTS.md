@@ -6,6 +6,9 @@ Follow [the architecture](docs/game-architecture.md).
 - Feature logic is engine independent and never depends on another feature or
   `:library:nav`; emit effects and let app handle navigation.
 - Libraries never depend on app or features.
+- App owns `ScenePath`, `NavDest`, `AppNavigator`, and the `SceneNavigator` Godot
+  adapter. Reuse the navigation library for registration, scene lookup, stack
+  operations, and navigator installation instead of duplicating those mechanics.
 - Keep string catalogs and localization in `:library:localization`.
 - Keep persistent node layout in app scene files and business rules in controllers
   and domain operations.

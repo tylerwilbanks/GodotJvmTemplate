@@ -5,6 +5,10 @@ config/name="GodotJvmTemplate"
 run/main_scene="res://scene/scene_main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[autoload]
+
+scene_navigator="*res://src/main/kotlin/com/minutesock/template/godot/nav/SceneNavigator.kt"
+
 [display]
 window/size/viewport_width=800
 window/size/viewport_height=600

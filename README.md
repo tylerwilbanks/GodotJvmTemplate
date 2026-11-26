@@ -64,3 +64,10 @@ first headless editor import completed its scan but exited with code 134.
 Repeating the import exited successfully, and the runtime smoke check passed
 from both the working repository and a fresh clone. The cause is unresolved;
 if you encounter it, repeat the import and require the smoke check to pass.
+
+Navigation follows SlyFisher2Client: app owns `ScenePath`, `NavDest`,
+`AppNavigator`, and the thin `SceneNavigator` autoload. Add project-specific
+paths/destinations there; the navigation library supplies resource lookup,
+registration, back-stack operations, back fallback, and installation. Scenes use
+`navigator.to...()` via the app extension. See the architecture document's
+consumer-defined navigation section for adding screens and typed arguments.

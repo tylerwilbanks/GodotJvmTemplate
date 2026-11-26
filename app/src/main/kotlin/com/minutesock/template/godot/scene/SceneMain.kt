@@ -1,11 +1,13 @@
 package com.minutesock.template.godot.scene
 
-import com.minutesock.template.godot.*
+import com.minutesock.template.godot.AppComposition
+import com.minutesock.template.godot.AppScreen
+import com.minutesock.template.godot.nav.SceneNavigator
+import com.minutesock.template.godot.util.createScene
 import godot.annotation.Script
 import godot.api.Node
-import godot.api.PackedScene
-import godot.api.ResourceLoader
 import godot.coroutines.GodotDispatchers
+import godot.extension.getNodeAs
 import kotlinx.coroutines.*
 
 @Script
@@ -15,20 +17,16 @@ class SceneMain : Node() {
     private var scope: CoroutineScope? = null
 
     override fun _ready() {
+        val host = requireNotNull(getNodeAs<SceneNavigator>("/root/scene_navigator"))
+        val navigator = host.install { composition.createNavigator() }
         val activeScope = CoroutineScope(SupervisorJob() + GodotDispatchers.MainThreadDeferred)
         scope = activeScope
         activeScope.launch {
-            composition.navigator.state.collect { state ->
-                val path = when (state.destination) {
-                    Destination.Welcome -> "res://scene/scene_welcome.tscn"
-                    Destination.Counter -> "res://scene/scene_counter.tscn"
-                }
-                val packed = requireNotNull(ResourceLoader.load(path) as? PackedScene)
-                val next = requireNotNull(packed.instantiate())
-                (next as AppScreen).composition = composition
+            navigator.state.collect { state ->
                 currentScene?.let { removeChild(it); it.queueFree() }
-                currentScene = next
-                addChild(next)
+                currentScene = createScene(state.destination.scenePath) { next ->
+                    (next as AppScreen).composition = composition
+                }
             }
         }
     }

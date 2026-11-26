@@ -105,3 +105,36 @@ changes rather than storing behavior in components.
 
 Use `<Feature>Controller`, `<Verb><Noun>UseCase`, and `<Behavior>System` names.
 Place companion objects at the bottom of classes.
+
+## Consumer-defined navigation
+
+Follow the SlyFisher2Client pattern with these app-owned definitions:
+
+- `ScenePath` is an enum implementing `SceneResourcePath<Node>`. Entries such as
+  `ScenePath.MainMenu` or `ScenePath.World` supply the path and Kotlin scene type.
+  Use library helpers `sceneRoute("main_menu")` and `sceneComponentRoute("entry")`.
+- `NavDest` extends `SceneDestination`; each destination supplies its `scenePath`.
+  The library derives `route` automatically. Use data-class destinations for
+  arguments such as a character ID; the scene root must inject those values
+  before adding the scene to the tree.
+- `AppNavigator` extends `Navigator<NavDest>` with `ScenePath.entries`, a starting
+  destination, and an optional back fallback. It defines project policy methods
+  such as `toMainMenu()` or `toWorld(id)`. Stack operations, route registration,
+  transition configuration, state, and root-back fallback live in the library.
+- `SceneNavigator` is a Godot autoload in app. Delegate `NavigatorProvider` to
+  `NavigatorHost` for install-once behavior. App composition creates the navigator;
+  the root installs it before adding screens. The `Node.navigator` extension
+  accesses the autoload, so screens can call project-specific methods directly.
+
+`SceneRegistry` accepts the consumer's scene and optional component enums and
+provides typed lookup with uniqueness checks. For example, app's
+`createScene<SceneMainMenu> { ... }` uses that registry. The Godot adapter loads,
+instantiates, and validates the root type, configures dependencies **before**
+`addChild` invokes `_ready`, and attaches the scene. The app root owns replacement
+and cleanup; the library imports no Godot classes. Add a path and destination,
+then a policy method only when it adds value; no route list or routing `when`
+needs to be maintained separately.
+
+Named transitions remain hints; implement animations in app when needed. The
+current starters replace screens immediately. Feature controllers continue to
+emit engine-independent effects instead of depending on this navigation API.

@@ -1,6 +1,7 @@
 package com.minutesock.template.godot.scene
 
 import com.minutesock.template.godot.*
+import com.minutesock.template.godot.util.navigator
 import com.minutesock.template.feature.example.*
 import com.minutesock.template.localization.*
 import godot.annotation.Script
@@ -41,7 +42,7 @@ class SceneCounter : Control(), AppScreen {
         }
         activeScope.launch {
             controller.effects.collect { effect ->
-                when (effect) { ExampleEffect.Back -> composition.navigator.goBack() }
+                when (effect) { ExampleEffect.Back -> navigator.navBack() }
             }
         }
     }
