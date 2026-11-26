@@ -8,16 +8,41 @@ This repository is a GitHub template, not a Python Cookiecutter generator.
 
 Use JDK 17 and Godot 4.7.2. The version catalog pins
 Kotlin 2.4.21, Godot JVM 1.0.1, and coroutines 1.10.2; the wrapper pins Gradle 9.1.0.
-Set `JAVA_HOME` to your JDK directory. Install the Godot JVM addon and build:
+Set `JAVA_HOME` to your JDK directory, or ensure `java` and `javac` are on `PATH`.
+
+In IntelliJ IDEA, open this repository's root folder and let Gradle sync. Set the
+project SDK and Gradle JVM to JDK 17. Select the shared **GodotJvmTemplate** run
+configuration and click Run. **GodotJvmTemplate Editor** builds the Kotlin code
+and opens the Godot editor instead. These configurations use IntelliJ's Shell
+Script support; enable that plugin if they are not recognized.
+
+From a terminal, run:
 
 ```sh
-./gradlew :app:installAddon :app:build
+./scripts/build_and_run_desktop.sh
 ```
 
-Open `app/project.godot` in Godot and run. The welcome screen opens a counter;
-add items, switch English/Spanish on either screen, and navigate back. Language
-persists during the session; counter state resets on screen re-entry.
-The addon and compiled output are generated locally and excluded from Git.
+The launcher builds Kotlin before starting Godot and installs the JVM addon if
+it is missing. It looks for Godot at
+`~/dev/godot/Godot_v4.7.2-stable_linux.x86_64`, then for `godot` or `godot4` on
+`PATH`. Override the executable with `GODOT_BIN` if your installation is elsewhere:
+
+```sh
+GODOT_BIN=/absolute/path/to/godot ./scripts/build_and_run_desktop.sh
+./scripts/build_and_run_desktop.sh --editor
+```
+
+Set `GODOT_BIN` and `JAVA_HOME` in the run configuration's environment variables
+when IntelliJ does not inherit your terminal environment. The shared launcher
+uses Bash, matching the Linux/macOS setup; on Windows, use a Bash environment
+or build with `gradlew.bat :app:installAddon :app:build` and open
+`app/project.godot` manually.
+
+The welcome screen opens a counter; add items, switch English/Spanish on either
+screen, and navigate back. Language persists during the session; counter state
+resets on screen re-entry. Re-run the launcher after Kotlin changes to rebuild
+before playing. The addon and compiled output are generated locally and excluded
+from Git.
 
 ## Start your project
 
