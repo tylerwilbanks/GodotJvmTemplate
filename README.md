@@ -58,3 +58,9 @@ The smoke check exercises both scenes, controller updates, plurals, language
 switching, back navigation, and controller recreation. Scene exit cancels its
 controller/collector scope. CI builds and tests without needing a Godot binary;
 run the engine smoke check locally whenever scene wiring changes.
+
+On the local Godot 4.7.2 / JVM 1.0.1 setup used to validate this template, the
+first headless editor import completed its scan but exited with code 134.
+Repeating the import exited successfully, and the runtime smoke check passed
+from both the working repository and a fresh clone. The cause is unresolved;
+if you encounter it, repeat the import and require the smoke check to pass.
