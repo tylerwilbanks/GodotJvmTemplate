@@ -1,0 +1,15 @@
+.godot/
+.gradle/
+.kotlin/
+build/
+jvm/
+app/android/
+local.properties
+.idea/
+*.iml
+out/
+
+app/addons/jvm/
+*.log
+app/gradle/
+app/godot_jvm_configuration.json
