@@ -66,7 +66,8 @@ Add features under `feature/<name>/logic`, include them in settings, and wire
 them from app. Features never depend on Godot, nav, or another feature. Libraries
 never depend on app or features. Extend the catalogs and `TextKey`/`PluralKey`
 for new copy; resolve text in scenes and observe language alongside screen state.
-See [Game Architecture](docs/game-architecture.md) and [agent rules](AGENTS.md).
+See [Game Architecture](docs/game-architecture.md),
+[Coroutine Dispatchers](docs/coroutine-dispatchers.md), and [agent rules](AGENTS.md).
 
 No Room, Android bridges, account services, generated shared code, or game art
 is included. Introduce these only when a project needs them.

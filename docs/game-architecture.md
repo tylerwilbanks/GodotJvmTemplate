@@ -51,6 +51,11 @@ work minimal and defer optional expensive UI until essential content is ready.
 Fail fast on initialization order mistakes instead of guarding `lateinit` fields
 with `::property.isInitialized`.
 
+Prefer `GodotDispatchers.MainThread` for ordinary scene state collection and
+rendering. Use deferred dispatch where callback ordering requires it. See
+[Coroutine Dispatchers](coroutine-dispatchers.md) for timing, scope lifetime,
+signal ordering, and the current starter scopes.
+
 ## Controllers and state
 
 Controllers coordinate feature actions, state transitions, use cases, repositories,
