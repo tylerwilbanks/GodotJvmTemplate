@@ -1,15 +1,11 @@
 package com.minutesock.template.godot.scene
 
 import com.minutesock.template.godot.scene.component.SceneComponentCounterPanel
-import com.minutesock.template.nav.SceneResourcePath
-import com.minutesock.template.nav.sceneComponentRoute
-import godot.api.Node
-import kotlin.reflect.KClass
 
-/** Components are reusable scene resources, not navigation destinations. */
-enum class SceneComponentPath(
-    override val path: String,
-    override val sceneType: KClass<out Node>,
-) : SceneResourcePath<Node> {
-    CounterPanel(sceneComponentRoute("counter_panel"), SceneComponentCounterPanel::class);
+/** Frontend resource definitions only; components never enter the navigation graph. */
+enum class SceneComponentPath(val resource: SceneResource) {
+    CounterPanel(SceneResource(
+        path = "res://scene/component/scene_component_counter_panel.tscn",
+        sceneType = SceneComponentCounterPanel::class,
+    ));
 }

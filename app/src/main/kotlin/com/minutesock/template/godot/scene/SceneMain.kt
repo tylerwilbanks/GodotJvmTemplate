@@ -18,14 +18,19 @@ class SceneMain : Node() {
 
     override fun _ready() {
         val host = requireNotNull(getNodeAs<SceneNavigator>("/root/scene_navigator"))
-        val navigator = host.install { composition.createNavigator() }
+        val navigator = composition.navigator
+        host.install { navigator }
         val activeScope = CoroutineScope(SupervisorJob() + GodotDispatchers.MainThreadDeferred)
         scope = activeScope
         activeScope.launch {
             navigator.state.collect { state ->
                 currentScene?.let { removeChild(it); it.queueFree() }
-                currentScene = createScene(state.destination.scenePath) { next ->
-                    (next as AppScreen).composition = composition
+                currentScene = createScene(sceneRegistry.resourceFor(state.destination)) { next ->
+                    (next as AppScreen).apply {
+                        composition = this@SceneMain.composition
+                        destination = state.destination
+                        navArgs = state.args
+                    }
                 }
             }
         }

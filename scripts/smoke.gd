@@ -52,7 +52,20 @@ func run():
     counter.get_node("center/column/language").emit_signal("pressed")
     await settle()
     if not expect(counter.get_node("center/column/counter_panel/margin/column/count").text == "0 items", "English restored"): return
+    counter.get_node("center/column/back").emit_signal("pressed")
+    await settle()
+    welcome = main.get_node("welcome")
+    welcome.get_node("center/column/open_prefilled_counter").emit_signal("pressed")
+    await settle()
+    counter = main.get_node("counter")
+    if not expect(counter.get_node("center/column/counter_panel/margin/column/count").text == "5 items", "Typed navigation arguments initialize controller"): return
+    counter.get_node("center/column/counter_panel/margin/column/increment").emit_signal("pressed")
+    await settle()
+    if not expect(counter.get_node("center/column/counter_panel/margin/column/count").text == "6 items", "Prefilled counter increments"): return
+    counter.get_node("center/column/back").emit_signal("pressed")
+    await settle()
+    if not expect(main.get_node_or_null("welcome") != null, "Injected feature navigator handles Back"): return
     main.queue_free()
     await settle()
-    print("SMOKE PASSED: navigation, component rendering/input/reuse, localization, scene teardown")
+    print("SMOKE PASSED: feature navigation, typed args, component rendering/input/reuse, localization, scene teardown")
     quit(0)

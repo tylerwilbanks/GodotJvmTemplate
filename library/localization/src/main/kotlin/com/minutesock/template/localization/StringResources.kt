@@ -3,7 +3,7 @@ package com.minutesock.template.localization
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class TextKey { AppName, Back, Welcome, OpenCounter, Increment, SwitchLanguage }
+enum class TextKey { AppName, Back, Welcome, OpenCounter, OpenPrefilledCounter, Increment, SwitchLanguage }
 
 data class StringRes(val key: TextKey, val arguments: Map<String, StringArg> = emptyMap())
 
@@ -26,6 +26,7 @@ object EnglishCatalog {
     val value = LanguageCatalog(
         text = mapOf(
             TextKey.AppName to "GodotJvmTemplate", TextKey.Back to "Back",
+            TextKey.OpenPrefilledCounter to "Open prefilled counter",
             TextKey.Welcome to "Welcome", TextKey.OpenCounter to "Open counter",
             TextKey.Increment to "Add item", TextKey.SwitchLanguage to "Español",
         ),
@@ -43,6 +44,7 @@ object SpanishCatalog {
     val value = LanguageCatalog(
         text = mapOf(
             TextKey.AppName to "Plantilla Godot JVM", TextKey.Back to "Volver",
+            TextKey.OpenPrefilledCounter to "Abrir contador con 5 elementos",
             TextKey.Welcome to "Bienvenido", TextKey.OpenCounter to "Abrir contador",
             TextKey.Increment to "Añadir elemento", TextKey.SwitchLanguage to "English",
         ),

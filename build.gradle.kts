@@ -16,8 +16,18 @@ tasks.register("verifyArchitecture") {
                         check(target.startsWith(":library:")) { "${module.path} cannot depend on $target" }
                     }
                     if (module.path.startsWith(":feature:")) {
-                        check(target.startsWith(":library:") && target != ":library:nav") {
+                        check(target.startsWith(":library:")) {
                             "${module.path} cannot depend on $target"
+                        }
+                    }
+                }
+            }
+            if (module.path.startsWith(":feature:")) {
+                module.configurations.findByName("runtimeClasspath")?.incoming?.resolutionResult?.allComponents?.forEach { component ->
+                    val id = component.id
+                    if (id is org.gradle.api.artifacts.component.ProjectComponentIdentifier) {
+                        check(!id.projectPath.startsWith(":feature:") || id.projectPath == module.path) {
+                            "${module.path} cannot transitively depend on ${id.projectPath}"
                         }
                     }
                 }

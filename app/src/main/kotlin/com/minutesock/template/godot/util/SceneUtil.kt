@@ -2,7 +2,7 @@ package com.minutesock.template.godot.util
 
 import com.minutesock.template.godot.nav.SceneNavigator
 import com.minutesock.template.godot.scene.sceneRegistry
-import com.minutesock.template.nav.SceneResourcePath
+import com.minutesock.template.godot.scene.SceneResource
 import godot.api.Node
 import godot.api.PackedScene
 import godot.api.ResourceLoader
@@ -12,7 +12,7 @@ val Node.navigator
     get() = requireNotNull(getNodeAs<SceneNavigator>("/root/scene_navigator")).navigator
 
 /** Configure dependencies before addChild triggers the scene's _ready callback. */
-fun Node.createScene(path: SceneResourcePath<Node>, configure: (Node) -> Unit = {}): Node {
+fun Node.createScene(path: SceneResource, configure: (Node) -> Unit = {}): Node {
     val packed = requireNotNull(ResourceLoader.load(path.path) as? PackedScene) {
         "Cannot load scene: ${path.path}"
     }
@@ -31,4 +31,4 @@ fun Node.createScene(path: SceneResourcePath<Node>, configure: (Node) -> Unit = 
 }
 
 inline fun <reified T : Node> Node.createScene(noinline configure: T.() -> Unit = {}): T =
-    createScene(sceneRegistry.pathFor(T::class)) { configure(it as T) } as T
+    createScene(sceneRegistry.resourceFor(T::class)) { configure(it as T) } as T

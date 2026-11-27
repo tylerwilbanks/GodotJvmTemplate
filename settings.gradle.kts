@@ -7,7 +7,15 @@ plugins {
 rootProject.name = "GodotJvmTemplate"
 
 dependencyResolutionManagement {
-    repositories { mavenCentral() }
+    repositories {
+        mavenLocal {
+            content {
+                includeModule("com.minutesock", "kotlin-nav")
+                includeModule("com.minutesock", "kotlin-nav-jvm")
+            }
+        }
+        mavenCentral()
+    }
 }
 
 include(":app", ":library:domain", ":library:nav", ":library:localization")

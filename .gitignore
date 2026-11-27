@@ -13,3 +13,5 @@ app/addons/jvm/
 *.log
 app/gradle/
 app/godot_jvm_configuration.json
+
+.ci/

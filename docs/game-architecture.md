@@ -2,8 +2,10 @@
 
 Based on the Godot JVM architecture in `SlyFisher2Client`, especially its
 `AGENTS.md`, app composition, controllers, navigation, and localization modules.
-Here `library/navigation` is named `library/nav`, and `library/strings` is named
-`library/localization`. Godot rendering and scene ownership stay entirely in app.
+Reusable navigation infrastructure is published separately as KotlinNav.
+The local `library/nav` contains the project's navigation vocabulary and policy.
+Features can navigate through an injected interface while Godot code and scene
+class bindings remain in app.
 
 ## Module boundaries
 
@@ -11,18 +13,20 @@ Here `library/navigation` is named `library/nav`, and `library/strings` is named
   the Godot plugin, depend on Godot, or import Godot APIs. It owns scenes,
   rendering, input wiring, assets, engine adapters, and concrete transitions.
 - `:feature:<name>:logic` contains engine-independent controllers, immutable
-  state, input events, effects, optional ECS, and feature use cases. Add these
+  state, input events, effects, optional ECS, and feature use cases. Controllers
+  may request navigation through an injected `AppNavigator` from `:library:nav`. Add these
   modules as features are implemented. Features never depend on other features.
 - `:library:domain` holds shared models, repository contracts, use cases, and
   controller contracts. Keep game rules independent of rendering and engines.
-- `:library:nav` holds typed data-only destinations, back-stack state, and
-  transition hints. Only app composition consumes it to execute scene changes;
-  feature controllers emit navigation effects with domain data instead.
+- `:library:nav` defines the project's `AppNavigator`, destinations, typed
+  arguments, destination enum with complete resource routes, and small default facade. It exports the versioned
+  KotlinNav Maven dependency, which owns reusable state/stack/registry/hosting code.
 - `:library:localization` owns typed text keys, string resources, catalogs, formatting,
   plural rules, and selected-language state. It has no engine dependency.
 - Libraries may depend on other libraries when needed, but never on app or
   features. App depends on feature logic and libraries. Feature logic depends
-  on libraries, except navigation. Keep dependencies acyclic.
+  on libraries, including the local navigation facade. Keep
+  dependencies acyclic.
 - If generated `:shared:*` modules are introduced, treat them as read-only.
   Change their upstream source and regenerate; hand-authored contracts belong
   in libraries.
@@ -64,10 +68,12 @@ engine independent. Prefer one immutable state when fields change together;
 use separate flows for independent areas. Update affected UI properties without
 rebuilding entire scenes on each emission.
 
-Navigation effects contain domain values such as IDs. App maps effects to typed
-navigation destinations and maps those destinations to Godot scenes. Navigation
-arguments carry data only, never repositories, controllers, or service instances.
-The navigation library records state and hints; app plays transitions.
+Feature controllers receive `AppNavigator` by constructor injection and request
+navigation with named methods. Other one-time UI effects can still use feature
+outputs. App composition supplies the same navigator instance to controllers and
+the Godot autoload. Only app observes navigation state to replace scenes.
+Navigation arguments carry data only, never repositories, controllers, engine
+objects, or service instances.
 
 ## Localization
 
@@ -111,38 +117,76 @@ changes rather than storing behavior in components.
 Use `<Feature>Controller`, `<Verb><Noun>UseCase`, and `<Behavior>System` names.
 Place companion objects at the bottom of classes.
 
-## Consumer-defined navigation
+## Published navigation and consumer facade
 
-Follow the SlyFisher2Client pattern with these app-owned definitions:
+KotlinNav is a standalone repository publishing `com.minutesock:kotlin-nav` to
+Maven Local. It is a KMP library with JVM as its only initial target;
+this Godot project remains JVM-only and consumes the JVM variant. It owns generic resource contracts, navigation state, stack updates,
+mode dispatch and install-once hosting. No Godot dependencies or
+project-specific destinations belong there. The template resolves the artifact,
+not a sibling source checkout or composite-build substitution.
 
-- `ScenePath` is an enum implementing `SceneResourcePath<Node>`. Entries such as
-  `ScenePath.MainMenu` or `ScenePath.World` supply the path and Kotlin scene type.
-  Use library helpers `sceneRoute("main_menu")` and `sceneComponentRoute("entry")`.
-- `NavDest` extends `SceneDestination`; each destination supplies its `scenePath`.
-  The library derives `route` automatically. Use data-class destinations for
-  arguments such as a character ID; the scene root must inject those values
-  before adding the scene to the tree.
-- `AppNavigator` extends `Navigator<NavDest>` with `ScenePath.entries`, a starting
-  destination, and an optional back fallback. It defines project policy methods
-  such as `toMainMenu()` or `toWorld(id)`. Stack operations, route registration,
-  transition configuration, state, and root-back fallback live in the library.
-- `SceneNavigator` is a Godot autoload in app. Delegate `NavigatorProvider` to
-  `NavigatorHost` for install-once behavior. App composition creates the navigator;
-  the root installs it before adding screens. The `Node.navigator` extension
-  accesses the autoload, so screens can call project-specific methods directly.
+The single local `:library:nav` module has two project-owned files:
 
-`SceneRegistry` accepts the consumer's scene and optional component enums and
-provides typed lookup with uniqueness checks. For example, app's
-`createScene<SceneMainMenu> { ... }` uses that registry. The Godot adapter loads,
-instantiates, and validates the root type, configures dependencies **before**
-`addChild` invokes `_ready`, and attaches the scene. The app root owns replacement
-and cleanup; the library imports no Godot classes. Add a path and destination,
-then a policy method only when it adds value; no route list or routing `when`
-needs to be maintained separately.
+- `NavDest`: an enum implementing KotlinNav's `NavigationDestination`. Welcome
+  and Counter define their full Godot resource routes. `defaultArgs` defaults to
+  the shared `EmptyNavArg`; Counter declares `CounterArgs()` instead. Immutable
+  argument classes implement `NavArg`; negative initial counts are rejected.
+- `AppNavigator`: the feature-facing interface and small default facade. Its
+  methods delegate to KotlinNav's `navigate(destination, mode)` instead of
+  repeating stack dispatch logic.
 
-Named transitions remain hints; implement animations in app when needed. The
-current starters replace screens immediately. Feature controllers continue to
-emit engine-independent effects instead of depending on this navigation API.
+```kotlin
+navigator.toWelcome() // Reset by default.
+navigator.toWelcome(mode = NavigationMode.Push)
+navigator.toCounter(CounterArgs(initialCount = 5)) // Push by default.
+navigator.toCounter(CounterArgs(initialCount = 5), mode = NavigationMode.Replace)
+navigator.navBack()
+```
+
+`NavigationMode` is provided by KotlinNav. The project defines each named method's
+normal policy, with explicit Push, Replace, and Reset overrides. Features receive
+only `AppNavigator` by constructor injection. App composition creates one concrete
+facade, injects it into controllers, and installs it in the Godot autoload. Only
+app observes navigation state and executes scene transitions.
+
+App's `SceneBindings.kt` maps `NavDest` entries to their Godot classes only.
+`SceneRegistry` derives the navigable resource path from `destination.route`;
+there is no separate `NavPath` enum or duplicated path string in the binding.
+The root injects composition, the destination enum, and the entry's `navArgs`
+before `addChild` invokes `_ready`. Counter casts the validated payload to
+`CounterArgs` and passes it to `IncrementController` through its factory.
+`SceneComponentPath` remains app-only and never enters the navigation graph.
+KotlinNav does not define frontend resource lookup types or naming conventions.
+
+Each call stores a `NavigationEntry(destination, args)` rather than mutating the
+enum or its defaults. `state.entry`, `state.destination`, and `state.args` expose
+the current values; `state.backStack` contains complete entries. The library
+requires the payload's concrete class to match the destination default's class,
+including at startup, and rejects mismatches before changing state. Named methods
+still provide compile-time argument checking. Use immutable payloads; the library
+does not deep-copy consumer objects.
+
+The welcome controller opens a default counter or a counter starting at 5.
+`IncrementController` increments state and requests Back through its injected
+navigator. The stack retains destinations and arguments, not controller edits or
+live screens. Returning reconstructs the controller from its original arguments.
+Back pops when possible and otherwise falls back to Welcome. Repeated requests
+for the current destination and equal arguments are ignored, except Reset still collapses the stack.
+Transition hints remain data; app currently replaces scenes immediately.
+
+## Dependencies and validation
+
+`:library:nav` exports KotlinNav with `api(...)`. Features depend on the local
+facade module, app wires the implementation, and no feature depends on another
+feature. `verifyArchitecture` checks those project boundaries and rejects Godot
+plugins, resolved dependencies, or imports outside app.
+
+Publish KotlinNav locally before building the template. Generic tests live in the
+library repository; this project tests named policy, typed arguments, and feature
+controllers with fake navigators. The Godot smoke check covers the default and
+prefilled routes, component rendering, language changes, input, and scene teardown.
+See the README for publishing, version updates, and CI source checkout setup.
 
 ## Scene component example: counter panel
 
@@ -155,7 +199,7 @@ looks it up instead of building its layout or recreating it on each state update
 The component has a deliberately small interface:
 
 ```kotlin
-counterPanel.onIncrement = { controller.onEvent(ExampleEvent.Increment) }
+counterPanel.onIncrement = { controller.onEvent(IncrementEvent.Increment) }
 counterPanel.render(
     countText = composition.strings.plural(PluralKey.ItemCount, state.count),
     incrementText = composition.strings.text(TextKey.Increment),
@@ -169,11 +213,12 @@ and calls `render`. The component owns no controller, navigation, count state,
 coroutine scope, or localization service. Embed another instance wherever this
 presentation is useful and provide that instance's text and callback separately.
 
-`SceneComponentPath.CounterPanel` registers the resource and its Kotlin type in
-the shared scene registry, alongside screen paths. Components are not navigation
-destinations, so do not add them to `NavDest` or `AppNavigator`.
+App's `SceneComponentPath.CounterPanel` defines the resource and its Kotlin type
+for the app's frontend registry. Components are not navigation destinations;
+they have no entries in `NavDest`, `AppNavigator`, or KotlinNav.
 
-For components whose count changes at runtime, the same registry supports
+For components whose count changes at runtime, the app-owned frontend registry
+supports
 `parent.createScene<SceneComponentCounterPanel> { onIncrement = ... }` in app.
 Use that only for dynamic content; persistent instances belong in `.tscn` files.
 The configuration callback runs before `_ready`, so set callbacks and injected

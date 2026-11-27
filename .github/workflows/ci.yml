@@ -7,9 +7,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check out KotlinNav source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.KOTLIN_NAV_REPOSITORY || 'tylerwilbanks/KotlinNav' }}
+          ref: ${{ vars.KOTLIN_NAV_REF || 'main' }}
+          token: ${{ secrets.KOTLIN_NAV_READ_TOKEN || github.token }}
+          path: .ci/KotlinNav
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Test and publish KotlinNav to Maven Local
+        working-directory: .ci/KotlinNav
+        run: ./gradlew check publishToMavenLocal --no-daemon
       - run: ./gradlew verifyArchitecture :app:build test --no-daemon

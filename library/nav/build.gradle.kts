@@ -1,8 +1,9 @@
-plugins { alias(libs.plugins.kotlin.jvm) }
-
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    `java-library`
+}
 kotlin { jvmToolchain(libs.versions.jdk.get().toInt()) }
-
 dependencies {
-    implementation(libs.kotlinx.coroutines.core)
+    api(libs.kotlin.nav)
     testImplementation(kotlin("test-junit"))
 }
