@@ -184,8 +184,8 @@ plugins, resolved dependencies, or imports outside app.
 
 Publish KotlinNav locally before building the template. Generic tests live in the
 library repository; this project tests named policy, typed arguments, and feature
-controllers with fake navigators. The Godot smoke check covers the default and
-prefilled routes, component rendering, language changes, input, and scene teardown.
+controllers with fake navigators. Run the app to check the default and prefilled
+routes, component rendering, language changes, and input.
 See the README for publishing, version updates, and CI source checkout setup.
 
 ## Scene component example: counter panel
@@ -225,6 +225,5 @@ The configuration callback runs before `_ready`, so set callbacks and injected
 dependencies there, then call `render` after the component is ready. In the static
 example, children are ready before the parent screen's `_ready` runs.
 
-The engine smoke check verifies component instancing, localized rendering,
-forwarded input, stable instance identity during updates, and one controller
-increment per click after repeated renders.
+When trying the component in the app, check localized rendering and that each
+click increments the counter once, including after switching languages.

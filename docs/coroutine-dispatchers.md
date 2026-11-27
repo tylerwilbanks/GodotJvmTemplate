@@ -130,12 +130,12 @@ adding Godot imports to those modules.
 Check the first state render, button callbacks, navigation in both directions,
 scene exit while work is pending, and any signal-based completion contract.
 Pay attention to initialization assumptions exposed by immediate execution.
-The existing engine smoke check covers the template's basic navigation,
-localization, controller updates, and teardown:
+Build and run unit tests, then try navigation, localization, and counter updates
+in the app:
 
 ```sh
 ./gradlew :app:build test
-/path/to/godot --headless --path app --script ../scripts/smoke.gd
+./scripts/build_and_run_desktop.sh
 ```
 
 For upstream details, see the Godot JVM

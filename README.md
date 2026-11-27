@@ -65,8 +65,8 @@ Use GitHub's **Use this template** button, then clone the new repository.
 Change `rootProject.name` in settings and `config/name` in `app/project.godot`.
 Rename the package root `com.minutesock.template` in Kotlin sources/tests and
 move its directories; update script paths in `.tscn` files to match. Update the
-catalog's app name, README, and any smoke-test expectations you change.
-Run the build and smoke check after renaming. Remove or replace the example
+catalog's app name and README.
+Run the build and try the app after renaming. Remove or replace the example
 feature and its Gradle includes/dependencies when adding your own screens.
 
 ## Structure
@@ -93,19 +93,16 @@ is included. Introduce these only when a project needs them.
 ```sh
 ./gradlew verifyArchitecture :app:build test
 /path/to/godot --headless --editor --path app --import
-/path/to/godot --headless --path app --script ../scripts/smoke.gd
 ```
 
-The smoke check exercises both scenes, controller updates, plurals, language
-switching, back navigation, and controller recreation. Scene exit cancels its
-controller/collector scope. CI builds and tests without needing a Godot binary;
-run the engine smoke check locally whenever scene wiring changes.
+After scene wiring changes, run the app and try both counter buttons, increments,
+English/Spanish switching, and Back. Reopening the counter should start from its
+navigation arguments. CI builds and runs unit tests without needing a Godot binary.
 
 On the local Godot 4.7.2 / JVM 1.0.1 setup used to validate this template, the
 first headless editor import completed its scan but exited with code 134.
-Repeating the import exited successfully, and the runtime smoke check passed
-from both the working repository and a fresh clone. The cause is unresolved;
-if you encounter it, repeat the import and require the smoke check to pass.
+Repeating the import exited successfully. The cause is unresolved;
+if you encounter it, repeat the import and check that the app runs.
 
 Navigation uses two local source files: `NavDest` declares destinations and typed
 arguments, and `AppNavigator` declares named policies. Each destination contains
