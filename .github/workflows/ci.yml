@@ -7,20 +7,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check out KotlinNav source
+      - name: Check out NavKt source
         uses: actions/checkout@v4
         with:
-          repository: ${{ vars.KOTLIN_NAV_REPOSITORY || 'tylerwilbanks/KotlinNav' }}
-          ref: ${{ vars.KOTLIN_NAV_REF || 'main' }}
-          token: ${{ secrets.KOTLIN_NAV_READ_TOKEN || github.token }}
-          path: .ci/KotlinNav
+          repository: ${{ vars.NAV_KT_REPOSITORY || 'tylerwilbanks/NavKt' }}
+          ref: ${{ vars.NAV_KT_REF || 'main' }}
+          token: ${{ secrets.NAV_KT_READ_TOKEN || github.token }}
+          path: .ci/NavKt
+          persist-credentials: false
+      - name: Check out LocaleKt source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.LOCALE_KT_REPOSITORY || 'tylerwilbanks/LocaleKt' }}
+          ref: ${{ vars.LOCALE_KT_REF || 'main' }}
+          token: ${{ secrets.LOCALE_KT_READ_TOKEN || github.token }}
+          path: .ci/LocaleKt
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Test and publish KotlinNav to Maven Local
-        working-directory: .ci/KotlinNav
+      - name: Test and publish NavKt to Maven Local
+        working-directory: .ci/NavKt
+        run: ./gradlew check publishToMavenLocal --no-daemon
+      - name: Test and publish LocaleKt to Maven Local
+        working-directory: .ci/LocaleKt
         run: ./gradlew check publishToMavenLocal --no-daemon
       - run: ./gradlew verifyArchitecture :app:build test --no-daemon

@@ -57,12 +57,14 @@ inside the call to `launch`. Initialize every node reference and dependency that
 the collector uses **before** launching it. Inject scene dependencies before
 `addChild` triggers `_ready`.
 
-The initial template copied `MainThreadDeferred` from SlyFisher2Client into its
-scene scopes. That was a broad scheduling choice, not a requirement for safe
-node access. At the time this guide was added, those scopes still explicitly
-use the deferred dispatcher; this documentation change does not migrate them.
-When changing a scope, check its callback ordering and navigation behavior rather
-than assuming the two dispatchers are interchangeable.
+The root and screen UI scopes use `MainThread`. `SceneMain` starts the app's single
+language collector through LocaleKt's `LocalizedTextBindings` and launches its navigation
+collector explicitly with `MainThreadDeferred`. Text updates can therefore run
+inline, while scene-tree replacement waits until the requesting callback returns.
+Initialize all node references and controller state before calling
+`composition.textBindings.bind(...)`; its first render may run inside that call.
+Cancelling a screen scope disposes its binding. Root cancellation also stops the
+language collector and disposes any remaining bindings.
 
 ## When deferred dispatch is useful
 

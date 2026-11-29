@@ -20,9 +20,11 @@ class SceneMain : Node() {
         val host = requireNotNull(getNodeAs<SceneNavigator>("/root/scene_navigator"))
         val navigator = composition.navigator
         host.install { navigator }
-        val activeScope = CoroutineScope(SupervisorJob() + GodotDispatchers.MainThreadDeferred)
+        val activeScope = CoroutineScope(SupervisorJob() + GodotDispatchers.MainThread)
         scope = activeScope
-        activeScope.launch {
+        composition.textBindings.start(activeScope)
+        // Tree replacement must wait until the signal/callback requesting navigation returns.
+        activeScope.launch(GodotDispatchers.MainThreadDeferred) {
             navigator.state.collect { state ->
                 currentScene?.let { removeChild(it); it.queueFree() }
                 currentScene = createScene(sceneRegistry.resourceFor(state.destination)) { next ->

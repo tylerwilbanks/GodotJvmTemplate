@@ -1,14 +1,18 @@
 [versions]
-kotlin-nav = "0.4.0"
+localekt = "3"
+navkt = "1"
 kotlin = "2.4.21"
 godot-jvm = "1.0.1"
 coroutines = "1.10.2"
 jdk = "17"
 
 [libraries]
-kotlin-nav = { module = "com.minutesock:kotlin-nav", version.ref = "kotlin-nav" }
+localekt = { module = "com.minutesock:localekt", version.ref = "localekt" }
+navkt = { module = "com.minutesock:navkt", version.ref = "navkt" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 
 [plugins]
+localekt = { id = "com.minutesock.localekt", version.ref = "localekt" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 godot-jvm = { id = "com.utopia-rise.godot-jvm", version.ref = "godot-jvm" }

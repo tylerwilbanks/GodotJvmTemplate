@@ -2,7 +2,7 @@
 
 Based on the Godot JVM architecture in `SlyFisher2Client`, especially its
 `AGENTS.md`, app composition, controllers, navigation, and localization modules.
-Reusable navigation infrastructure is published separately as KotlinNav.
+Reusable navigation infrastructure is published separately as NavKt.
 The local `library/nav` contains the project's navigation vocabulary and policy.
 Features can navigate through an injected interface while Godot code and scene
 class bindings remain in app.
@@ -20,9 +20,10 @@ class bindings remain in app.
   controller contracts. Keep game rules independent of rendering and engines.
 - `:library:nav` defines the project's `AppNavigator`, destinations, typed
   arguments, destination enum with complete resource routes, and small default facade. It exports the versioned
-  KotlinNav Maven dependency, which owns reusable state/stack/registry/hosting code.
-- `:library:localization` owns typed text keys, string resources, catalogs, formatting,
-  plural rules, and selected-language state. It has no engine dependency.
+  NavKt Maven dependency, which owns reusable state/stack/registry/hosting code.
+- `:library:localization` owns project text/plural enums, catalogs, supported languages,
+  fallback, and plural selectors. It exports `com.minutesock:localekt`, which owns
+  reusable resources, formatting, plural resolution, and language state. Neither has engine dependencies.
 - Libraries may depend on other libraries when needed, but never on app or
   features. App depends on feature logic and libraries. Feature logic depends
   on libraries, including the local navigation facade. Keep
@@ -80,11 +81,68 @@ objects, or service instances.
 Use `StringRes`, `TextKey`, and `StringArg` in presentation state instead of resolved
 copy. Keep model-to-text mappings in a presentation library if one becomes useful;
 do not add engine types to domain. Resolve resources through `StringResources`
-in app and observe its language flow alongside screen state so existing scenes
-update when language changes.
+in app. `SceneMain` starts one LocaleKt `LocalizedTextBindings` language collector before
+creating screens. Each scene binds its state to a render block; state and language
+changes rerun that block without a scene-owned language subscription.
 
-English is the default catalog and fallback for missing translations. Add new
-languages and plural rules in `:library:localization`. Use plural resources for
+`TextKey` implements LocaleKt's `TextTemplate`; each enum entry contains its English
+default template. `PluralKey` implements `PluralTemplate` with default plural forms.
+`TextKey` is annotated with `@TextRes`. LocaleKt's optional Gradle plugin
+generates `TextKeyRes` factories in the same package before compilation. Scene code
+resolves resources such as `composition.strings.resolve(TextKeyRes.welcome())`.
+Placeholder templates generate required named parameters, with String and StringArg
+overloads; factories return unresolved resources suitable for presentation state.
+Generated files belong under the module's build directory and are not hand-edited.
+Factory parameters come only from the default templates on the enum annotated with
+`@TextRes`. Translation catalogs do not generate methods or add parameters. Keep
+placeholder names identical in default and translated templates; their order may
+differ. A catalog-only placeholder such as `{count}` does not add a factory argument
+and fails during resolution if the argument is missing. Catalog coverage validation
+does not currently validate placeholder-name matching.
+
+For reactive UI rendering, register after initializing all node references:
+
+```kotlin
+composition.textBindings.bind(activeScope, controller.state) { state ->
+    title.text = composition.strings.resolve(state.titleText)
+    prefilled.text = composition.strings.resolve(state.prefilledCounterText)
+}
+```
+
+Bindings render initially, on state emissions, and on root language emissions using
+the current `StateFlow.value`. Cancelling the scene scope unregisters the callback;
+root cancellation disposes all bindings, including pending registrations. Start the
+service once before binding and do not reuse it after disposal. Registration,
+rendering, and cancellation use the UI thread, with `GodotDispatchers.MainThread`
+scopes. Scene replacement remains explicitly deferred in the root navigation
+collector. Components retain their plain string-based rendering API. The coordinator is imported from
+`com.minutesock.localekt`; it has no Godot dependency. App supplies the owner and
+binding scopes plus render callbacks. Consumers can subclass the open coordinator
+through protected `renderState` and `onLanguageChanged` hooks while its lifecycle
+operations stay final.
+
+`WelcomeState.prefilledCount` is the source for both its derived
+`prefilledCounterText` and the controller's `CounterArgs`. Derive the resource from
+the count rather than storing a second independently copied value.
+
+`spanishCatalog` is a top-level `languageCatalog(Language.Spanish, templates =
+TextKey.entries, pluralTemplates = PluralKey.entries) { ... }` value. Its language,
+resource sets, translations, explicit fallback entries, and plural rule stay together.
+`createStringResources()` passes `catalogs = listOf(spanishCatalog)` and English as
+fallback; supported languages and the resource registry are inferred. Every catalog
+in one resolver declares matching template sets. Without a fallback catalog, enum
+defaults provide fallback copy and the default plural rule.
+
+Every key must be translated or marked `useFallback()`. The Gradle plugin validates
+direct top-level catalog declarations against enum entries during the build; adding
+a key fails until all affected catalogs account for it. Runtime checks also reject
+missing coverage, unknown entries, duplicates, and translation/fallback conflicts.
+Nested plural blocks require `other`. The default rule is One for 1 and Other for
+all other counts; supply a catalog `pluralRule` for custom behavior. Fallback plural
+resources use the rule of the language supplying their forms. The library has no
+implicit English fallback. Custom language enums implement `LocaleLanguage`.
+
+Keep project catalogs and rules in `:library:localization`. Use plural resources for
 quantities instead of assembling English suffixes. Keep visible UI copy in
 catalogs rather than Kotlin scene scripts or scene files. Literal string arguments
 are for dynamic data such as player names, not translatable UI copy.
@@ -119,7 +177,7 @@ Place companion objects at the bottom of classes.
 
 ## Published navigation and consumer facade
 
-KotlinNav is a standalone repository publishing `com.minutesock:kotlin-nav` to
+NavKt is a standalone repository publishing `com.minutesock:navkt` to
 Maven Local. It is a KMP library with JVM as its only initial target;
 this Godot project remains JVM-only and consumes the JVM variant. It owns generic resource contracts, navigation state, stack updates,
 mode dispatch and install-once hosting. No Godot dependencies or
@@ -128,12 +186,12 @@ not a sibling source checkout or composite-build substitution.
 
 The single local `:library:nav` module has two project-owned files:
 
-- `NavDest`: an enum implementing KotlinNav's `NavigationDestination`. Welcome
+- `NavDest`: an enum implementing NavKt's `NavigationDestination`. Welcome
   and Counter define their full Godot resource routes. `defaultArgs` defaults to
   the shared `EmptyNavArg`; Counter declares `CounterArgs()` instead. Immutable
   argument classes implement `NavArg`; negative initial counts are rejected.
 - `AppNavigator`: the feature-facing interface and small default facade. Its
-  methods delegate to KotlinNav's `navigate(destination, mode)` instead of
+  methods delegate to NavKt's `navigate(destination, mode)` instead of
   repeating stack dispatch logic.
 
 ```kotlin
@@ -144,7 +202,7 @@ navigator.toCounter(CounterArgs(initialCount = 5), mode = NavigationMode.Replace
 navigator.navBack()
 ```
 
-`NavigationMode` is provided by KotlinNav. The project defines each named method's
+`NavigationMode` is provided by NavKt. The project defines each named method's
 normal policy, with explicit Push, Replace, and Reset overrides. Features receive
 only `AppNavigator` by constructor injection. App composition creates one concrete
 facade, injects it into controllers, and installs it in the Godot autoload. Only
@@ -157,7 +215,7 @@ The root injects composition, the destination enum, and the entry's `navArgs`
 before `addChild` invokes `_ready`. Counter casts the validated payload to
 `CounterArgs` and passes it to `IncrementController` through its factory.
 `SceneComponentPath` remains app-only and never enters the navigation graph.
-KotlinNav does not define frontend resource lookup types or naming conventions.
+NavKt does not define frontend resource lookup types or naming conventions.
 
 Each call stores a `NavigationEntry(destination, args)` rather than mutating the
 enum or its defaults. `state.entry`, `state.destination`, and `state.args` expose
@@ -177,13 +235,13 @@ Transition hints remain data; app currently replaces scenes immediately.
 
 ## Dependencies and validation
 
-`:library:nav` exports KotlinNav with `api(...)`. Features depend on the local
+`:library:nav` exports NavKt with `api(...)`. Features depend on the local
 facade module, app wires the implementation, and no feature depends on another
 feature. `verifyArchitecture` checks those project boundaries and rejects Godot
 plugins, resolved dependencies, or imports outside app.
 
-Publish KotlinNav locally before building the template. Generic tests live in the
-library repository; this project tests named policy, typed arguments, and feature
+Publish NavKt and LocaleKt locally before building the template. Generic tests live in their
+library repositories; this project tests catalogs, named policy, typed arguments, and feature
 controllers with fake navigators. Run the app to check the default and prefilled
 routes, component rendering, language changes, and input.
 See the README for publishing, version updates, and CI source checkout setup.
@@ -200,22 +258,24 @@ The component has a deliberately small interface:
 
 ```kotlin
 counterPanel.onIncrement = { controller.onEvent(IncrementEvent.Increment) }
-counterPanel.render(
-    countText = composition.strings.plural(PluralKey.ItemCount, state.count),
-    incrementText = composition.strings.text(TextKey.Increment),
-)
+composition.textBindings.bind(activeScope, controller.state) { state ->
+    counterPanel.render(
+        countText = composition.strings.plural(PluralKey.ItemCount, state.count),
+        incrementText = composition.strings.resolve(TextKeyRes.increment()),
+    )
+}
 ```
 
 Set the input callback once during the parent screen's `_ready`. The component
 connects its button signal once in its own `_ready`; renders only update text.
-The parent observes controller state and language, resolves the localized copy,
-and calls `render`. The component owns no controller, navigation, count state,
+The parent's binding responds to state changes and the root language subscription,
+resolves the localized copy, and calls `render`. The component owns no controller, navigation, count state,
 coroutine scope, or localization service. Embed another instance wherever this
 presentation is useful and provide that instance's text and callback separately.
 
 App's `SceneComponentPath.CounterPanel` defines the resource and its Kotlin type
 for the app's frontend registry. Components are not navigation destinations;
-they have no entries in `NavDest`, `AppNavigator`, or KotlinNav.
+they have no entries in `NavDest`, `AppNavigator`, or NavKt.
 
 For components whose count changes at runtime, the app-owned frontend registry
 supports

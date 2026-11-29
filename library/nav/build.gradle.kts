@@ -4,6 +4,6 @@ plugins {
 }
 kotlin { jvmToolchain(libs.versions.jdk.get().toInt()) }
 dependencies {
-    api(libs.kotlin.nav)
+    api(libs.navkt)
     testImplementation(kotlin("test-junit"))
 }

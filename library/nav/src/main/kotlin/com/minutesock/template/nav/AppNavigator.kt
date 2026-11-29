@@ -1,6 +1,6 @@
 package com.minutesock.template.nav
 
-import com.minutesock.nav.*
+import com.minutesock.navkt.*
 
 interface AppNavigator {
     fun toWelcome(mode: NavigationMode = NavigationMode.Reset)
@@ -8,7 +8,7 @@ interface AppNavigator {
     fun navBack()
 }
 
-/** Project-specific policy; reusable mechanics are supplied by the KotlinNav artifact. */
+/** Project-specific policy; reusable mechanics are supplied by the NavKt artifact. */
 class DefaultAppNavigator(startDestination: NavDest = NavDest.Welcome) : AppNavigator {
     private val navigation = Navigator<NavDest>(NavDest.entries, startDestination, NavDest.Welcome)
     val state = navigation.state

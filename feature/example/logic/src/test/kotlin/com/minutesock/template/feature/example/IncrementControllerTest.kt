@@ -1,7 +1,9 @@
 package com.minutesock.template.feature.example
 
 import com.minutesock.template.nav.*
-import com.minutesock.nav.*
+import com.minutesock.navkt.*
+import com.minutesock.localekt.Language
+import com.minutesock.template.localization.createStringResources
 import kotlinx.coroutines.*
 import kotlin.test.*
 
@@ -39,6 +41,13 @@ class IncrementControllerTest {
             controller.onEvent(WelcomeEvent.OpenCounter)
             controller.onEvent(WelcomeEvent.OpenPrefilledCounter)
             assertEquals(listOf(CounterArgs() to NavigationMode.Push, CounterArgs(5) to NavigationMode.Push), navigator.counters)
+            val strings = createStringResources()
+            val state = controller.state.value
+            assertEquals(state.prefilledCount, navigator.counters.last().first.initialCount)
+            assertEquals("Open counter with 5 items", strings.resolve(state.prefilledCounterText))
+            strings.setLanguage(Language.Spanish)
+            assertEquals("Abrir contador con 5 elementos", strings.resolve(state.prefilledCounterText))
+            assertEquals("Abrir contador con 8 elementos", strings.resolve(state.copy(prefilledCount = 8).prefilledCounterText))
         } finally { scope.cancel() }
     }
 }

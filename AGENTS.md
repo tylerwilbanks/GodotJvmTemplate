@@ -8,13 +8,34 @@ Follow [the architecture](docs/game-architecture.md).
 - Libraries never depend on app or features.
 - `:library:nav` owns the project's `NavDest` enum, typed argument classes,
   and named navigator facade. Reusable mechanics come from the published
-  `com.minutesock:kotlin-nav` dependency, not copied sources or a composite build.
+  `com.minutesock:navkt` dependency, not copied sources or a composite build.
 - Arguments implement `NavArg` and stay immutable; use `EmptyNavArg` when no
   payload is needed. App injects each entry's arguments before the scene enters the tree.
 - App owns component paths, frontend resource lookup, Godot class bindings,
   the `SceneNavigator` lifecycle adapter, dependency composition, and transitions.
 - Keep string catalogs and localization in `:library:localization`.
+  Reusable localization mechanics come from `com.minutesock:localekt`; keep
+  project templates, catalog languages/rules, fallback, and catalogs in this module.
+  Use LocaleKt's `@TextRes` and generated factories for text resources;
+  never edit generated Kotlin sources under build directories.
 - Keep persistent node layout in app scene files and business rules in controllers
   and domain operations.
 - Put companion objects at the bottom of classes. Do not guard lateinit properties
   with `::property.isInitialized`; fix initialization order.
+
+- LocaleKt and NavKt releases use consecutive integer strings (`1`, `2`, `3`, ...).
+  Increment each library independently by exactly one for its next published
+  release; do not use semantic versions or suffixes. Update the matching version
+  catalog entry here. Keep LocaleKt's runtime and Gradle plugin versions aligned.
+
+- Localization catalogs are top-level `languageCatalog` values declaring their enum
+  template sets. Translate every key or call `useFallback()`; keep catalog bodies
+  statically checkable. StringResources infers languages and registry from catalogs.
+
+- Start LocaleKt's LocalizedTextBindings once in SceneMain. Scenes bind their current
+  StateFlow to render blocks and cancel their scope on exit; do not add scene-level
+  language collectors. Keep UI scopes on MainThread and defer root scene replacement
+  explicitly with MainThreadDeferred. Initialize render dependencies before binding.
+
+- Import LocalizedTextBindings from com.minutesock.localekt; do not copy its generic
+  coordinator into app. App owns node mappings, Godot dispatchers, and cancellation.

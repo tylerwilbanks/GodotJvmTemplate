@@ -1,9 +1,9 @@
 package com.minutesock.template.godot.scene
 
+import com.minutesock.localekt.Language
 import com.minutesock.template.godot.*
 import com.minutesock.template.nav.NavDest
-import com.minutesock.nav.NavArg
-import com.minutesock.template.localization.TextKey
+import com.minutesock.navkt.NavArg
 import com.minutesock.template.feature.example.WelcomeEvent
 import godot.annotation.Script
 import godot.api.Button
@@ -27,21 +27,22 @@ class SceneWelcome : Control(), AppScreen {
         val language = requireNotNull(getNodeAs<Button>("center/column/language"))
         val prefilled = requireNotNull(getNodeAs<Button>("center/column/open_prefilled_counter"))
         language.pressed.connectLambda {
-            composition.strings.setLanguage(if (composition.strings.language.value == "en") "es" else "en")
+            composition.strings.setLanguage(if (composition.strings.language.value == Language.English) Language.Spanish else Language.English)
         }
-        val activeScope = CoroutineScope(SupervisorJob() + GodotDispatchers.MainThreadDeferred)
+        // todo make the scope automatically created and set as scope
+        // todo think deeply about the lifetime of these app screen scopes and possibly scene main scope being the same length?
+        // todo I change this dispatcher scope to main thread. is that okay over deferred? idk why we would ever want deferred outside of possibly sceneMain because of nav ?
+        val activeScope = CoroutineScope(SupervisorJob() + GodotDispatchers.MainThread)
         scope = activeScope
         val controller = composition.createWelcomeController(activeScope)
+        composition.textBindings.bind(activeScope, controller.state) { state ->
+            title.text = composition.strings.resolve(state.titleText)
+            open.text = composition.strings.resolve(state.openCounterText)
+            prefilled.text = composition.strings.resolve(state.prefilledCounterText)
+            language.text = composition.strings.resolve(state.languageText)
+        }
         open.pressed.connectLambda { controller.onEvent(WelcomeEvent.OpenCounter) }
         prefilled.pressed.connectLambda { controller.onEvent(WelcomeEvent.OpenPrefilledCounter) }
-        activeScope.launch {
-            composition.strings.language.collect {
-                title.text = composition.strings.text(TextKey.Welcome)
-                open.text = composition.strings.text(TextKey.OpenCounter)
-                prefilled.text = composition.strings.text(TextKey.OpenPrefilledCounter)
-                language.text = composition.strings.text(TextKey.SwitchLanguage)
-            }
-        }
     }
 
     override fun _exitTree() {

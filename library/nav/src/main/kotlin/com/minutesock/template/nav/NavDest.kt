@@ -1,8 +1,8 @@
 package com.minutesock.template.nav
 
-import com.minutesock.nav.EmptyNavArg
-import com.minutesock.nav.NavArg
-import com.minutesock.nav.NavigationDestination
+import com.minutesock.navkt.EmptyNavArg
+import com.minutesock.navkt.NavArg
+import com.minutesock.navkt.NavigationDestination
 
 data class CounterArgs(val initialCount: Int = 0) : NavArg {
     init { require(initialCount >= 0) { "Initial count cannot be negative" } }

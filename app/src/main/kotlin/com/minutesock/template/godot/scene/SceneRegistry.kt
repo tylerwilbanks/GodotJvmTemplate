@@ -4,7 +4,7 @@ import com.minutesock.template.nav.NavDest
 import godot.api.Node
 import kotlin.reflect.KClass
 
-/** Resource loading metadata belongs to this Godot frontend, not KotlinNav. */
+/** Resource loading metadata belongs to this Godot frontend, not NavKt. */
 data class SceneResource(val path: String, val sceneType: KClass<out Node>)
 
 class SceneRegistry(

@@ -1,7 +1,7 @@
 package com.minutesock.template.godot.nav
 
-import com.minutesock.nav.NavigatorHost
-import com.minutesock.nav.NavigatorProvider
+import com.minutesock.navkt.NavigatorHost
+import com.minutesock.navkt.NavigatorProvider
 import com.minutesock.template.nav.AppNavigator
 import godot.annotation.Script
 import godot.api.Node

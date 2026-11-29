@@ -1,6 +1,6 @@
 package com.minutesock.template.nav
 
-import com.minutesock.nav.*
+import com.minutesock.navkt.*
 import kotlin.test.*
 
 class NavigationContractTest {

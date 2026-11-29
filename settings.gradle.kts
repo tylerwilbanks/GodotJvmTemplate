@@ -1,3 +1,15 @@
+pluginManagement {
+    repositories {
+        mavenLocal {
+            content {
+                includeModule("com.minutesock", "localekt-gradle-plugin")
+                includeModule("com.minutesock.localekt", "com.minutesock.localekt.gradle.plugin")
+            }
+        }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
 
 plugins {
     // to automatically download the toolchain jdk if missing
@@ -10,8 +22,10 @@ dependencyResolutionManagement {
     repositories {
         mavenLocal {
             content {
-                includeModule("com.minutesock", "kotlin-nav")
-                includeModule("com.minutesock", "kotlin-nav-jvm")
+                includeModule("com.minutesock", "navkt")
+                includeModule("com.minutesock", "navkt-jvm")
+                includeModule("com.minutesock", "localekt")
+                includeModule("com.minutesock", "localekt-jvm")
             }
         }
         mavenCentral()

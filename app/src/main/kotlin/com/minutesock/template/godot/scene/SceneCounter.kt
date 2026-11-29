@@ -1,9 +1,10 @@
 package com.minutesock.template.godot.scene
 
+import com.minutesock.localekt.Language
 import com.minutesock.template.godot.*
 import com.minutesock.template.nav.CounterArgs
 import com.minutesock.template.nav.NavDest
-import com.minutesock.nav.NavArg
+import com.minutesock.navkt.NavArg
 import com.minutesock.template.godot.scene.component.SceneComponentCounterPanel
 import com.minutesock.template.feature.example.*
 import com.minutesock.template.localization.*
@@ -14,7 +15,6 @@ import godot.coroutines.GodotDispatchers
 import godot.extension.connectLambda
 import godot.extension.getNodeAs
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.combine
 
 @Script
 class SceneCounter : Control(), AppScreen {
@@ -27,23 +27,21 @@ class SceneCounter : Control(), AppScreen {
         val counterPanel = requireNotNull(getNodeAs<SceneComponentCounterPanel>("center/column/counter_panel"))
         val back = requireNotNull(getNodeAs<Button>("center/column/back"))
         val language = requireNotNull(getNodeAs<Button>("center/column/language"))
-        val activeScope = CoroutineScope(SupervisorJob() + GodotDispatchers.MainThreadDeferred)
+        val activeScope = CoroutineScope(SupervisorJob() + GodotDispatchers.MainThread)
         scope = activeScope
         val controller = composition.createExampleController(activeScope, navArgs as CounterArgs)
         counterPanel.onIncrement = { controller.onEvent(IncrementEvent.Increment) }
         back.pressed.connectLambda { controller.onEvent(IncrementEvent.Back) }
         language.pressed.connectLambda {
-            composition.strings.setLanguage(if (composition.strings.language.value == "en") "es" else "en")
+            composition.strings.setLanguage(if (composition.strings.language.value == Language.English) Language.Spanish else Language.English)
         }
-        activeScope.launch {
-            combine(controller.state, composition.strings.language) { state, _ -> state }.collect { state ->
-                counterPanel.render(
-                    countText = composition.strings.plural(PluralKey.ItemCount, state.count),
-                    incrementText = composition.strings.text(TextKey.Increment),
-                )
-                back.text = composition.strings.text(TextKey.Back)
-                language.text = composition.strings.text(TextKey.SwitchLanguage)
-            }
+        composition.textBindings.bind(activeScope, controller.state) { state ->
+            counterPanel.render(
+                countText = composition.strings.plural(PluralKey.ItemCount, state.count),
+                incrementText = composition.strings.resolve(TextKeyRes.increment()),
+            )
+            back.text = composition.strings.resolve(TextKeyRes.back())
+            language.text = composition.strings.resolve(TextKeyRes.switchLanguage())
         }
     }
 

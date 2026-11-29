@@ -19,4 +19,6 @@ dependencies {
 dependencies {
     implementation(project(":feature:example:logic"))
     implementation(libs.kotlinx.coroutines.core)
+    testImplementation(kotlin("test-junit"))
+    testImplementation(libs.kotlinx.coroutines.test)
 }
