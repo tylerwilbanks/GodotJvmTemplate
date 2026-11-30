@@ -65,9 +65,12 @@ signal ordering, and the current starter scopes.
 
 Controllers coordinate feature actions, state transitions, use cases, repositories,
 and any ECS world lifecycle. Keep state, events, effects, and render intents
-engine independent. Prefer one immutable state when fields change together;
-use separate flows for independent areas. Update affected UI properties without
-rebuilding entire scenes on each emission.
+engine independent. Prefer one immutable screen state with nested immutable
+sections, and select the value needed by each render region. Value equality filters
+unchanged selections before touching nodes. Independently owned data/lifetimes may
+still use separate source flows. Update affected UI properties without rebuilding
+entire scenes on each emission. See [reactive state selectors](reactive-state-selectors.md)
+for the inventory example, equality semantics, and the working counter demonstration.
 
 Feature controllers receive `AppNavigator` by constructor injection and request
 navigation with named methods. Other one-time UI effects can still use feature
@@ -109,8 +112,12 @@ composition.textBindings.bind(activeScope, controller.state) { state ->
 }
 ```
 
-Bindings render initially, on state emissions, and on root language emissions using
-the current `StateFlow.value`. Cancelling the scene scope unregisters the callback;
+Bindings render initially and on root language emissions using the current
+`StateFlow.value`. Selector bindings (`select = { it.inventory }`, for example)
+render on state emissions only when the selected value changes; whole-state
+bindings observe the entire state. State-free captions use
+`composition.textBindings.bind(activeScope) { ... }` and render initially and on
+language changes without observing a state flow. Cancelling the scene scope unregisters the callback;
 root cancellation disposes all bindings, including pending registrations. Start the
 service once before binding and do not reuse it after disposal. Registration,
 rendering, and cancellation use the UI thread, with `GodotDispatchers.MainThread`
@@ -225,7 +232,9 @@ including at startup, and rejects mismatches before changing state. Named method
 still provide compile-time argument checking. Use immutable payloads; the library
 does not deep-copy consumer objects.
 
-The welcome controller opens a default counter or a counter starting at 5.
+The welcome controller opens a default counter or a counter starting at 5. The
+counter also demonstrates inventory and experience sections selected from one
+immutable state; each input event changes only its relevant branch.
 `IncrementController` increments state and requests Back through its injected
 navigator. The stack retains destinations and arguments, not controller edits or
 live screens. Returning reconstructs the controller from its original arguments.

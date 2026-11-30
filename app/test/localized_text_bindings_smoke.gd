@@ -30,6 +30,12 @@ func press(node_path: String) -> void:
         node.emit_signal("pressed")
     await settle()
 
+func check_disabled(node_path: String, expected: bool) -> void:
+    var node = current_scene.get_node_or_null(NodePath(node_path))
+    if node == null or node.disabled != expected:
+        failures += 1
+        push_error("Unexpected disabled state at " + node_path)
+
 func run() -> void:
     change_scene_to_file("res://scene/scene_main.tscn")
     await settle()
@@ -44,12 +50,30 @@ func run() -> void:
 
     await press("welcome/center/column/open_counter")
     check_text(PANEL + "count", "0 items")
+    check_text("counter/center/column/inventory_label", "Inventory: 0/3 slots")
+    check_text("counter/center/column/experience_label", "Experience: 0")
     await press(PANEL + "increment")
     check_text(PANEL + "count", "1 item")
+    check_text("counter/center/column/inventory_label", "Inventory: 0/3 slots")
+    check_text("counter/center/column/experience_label", "Experience: 0")
+    await press("counter/center/column/add_item")
+    check_text("counter/center/column/inventory_label", "Inventory: 1/3 slots")
+    check_text(PANEL + "count", "1 item")
+    check_text("counter/center/column/experience_label", "Experience: 0")
+    await press("counter/center/column/gain_experience")
+    check_text("counter/center/column/experience_label", "Experience: 10")
+    check_text("counter/center/column/inventory_label", "Inventory: 1/3 slots")
     await press("counter/center/column/language")
     check_text(PANEL + "count", "1 elemento")
     check_text(PANEL + "increment", "Añadir elemento")
     check_text("counter/center/column/back", "Volver")
+    check_text("counter/center/column/inventory_label", "Inventario: 1/3 espacios")
+    check_text("counter/center/column/experience_label", "Experiencia: 10")
+    check_text("counter/center/column/add_item", "Añadir objeto al inventario")
+    await press("counter/center/column/add_item")
+    await press("counter/center/column/add_item")
+    check_text("counter/center/column/inventory_label", "Inventario: 3/3 espacios")
+    check_disabled("counter/center/column/add_item", true)
     await press(PANEL + "increment")
     check_text(PANEL + "count", "2 elementos")
     await press("counter/center/column/back")
@@ -58,6 +82,9 @@ func run() -> void:
 
     await press(PREFILLED)
     check_text(PANEL + "count", "5 elementos")
+    check_text("counter/center/column/inventory_label", "Inventario: 0/3 espacios")
+    check_text("counter/center/column/experience_label", "Experiencia: 0")
+    check_disabled("counter/center/column/add_item", false)
     await press(PANEL + "increment")
     check_text(PANEL + "count", "6 elementos")
     await press("counter/center/column/language")
@@ -82,7 +109,7 @@ func run() -> void:
     await press("welcome/center/column/open_counter")
     check_text(PANEL + "count", "0 items")
     if failures == 0:
-        print("LOCALIZED_TEXT_BINDINGS_SMOKE_PASS: welcome language-only updates, state counts, plurals, both routes, and repeated scene disposal")
+        print("LOCALIZED_TEXT_BINDINGS_SMOKE_PASS: selectors, inventory/experience, language updates, plurals, both routes, and repeated scene disposal")
     else:
         push_error("LOCALIZED_TEXT_BINDINGS_SMOKE_FAILED: %d checks" % failures)
     quit(1 if failures else 0)

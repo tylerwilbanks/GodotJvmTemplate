@@ -39,3 +39,11 @@ Follow [the architecture](docs/game-architecture.md).
 
 - Import LocalizedTextBindings from com.minutesock.localekt; do not copy its generic
   coordinator into app. App owns node mappings, Godot dispatchers, and cancellation.
+
+- Prefer one immutable screen StateFlow with selector bindings for independently
+  rendered regions. Read docs/reactive-state-selectors.md before adding stateful UI.
+  Keep selected values immutable; do not split mutable source flows solely to avoid
+  rendering unchanged regions. Language refreshes intentionally rerender localized selections.
+
+- Use textBindings.bind(activeScope) { ... } for static localized captions that
+  need no controller state; use state/selector overloads only for state-driven UI.

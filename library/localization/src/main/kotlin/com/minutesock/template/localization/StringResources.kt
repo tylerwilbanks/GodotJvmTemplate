@@ -18,6 +18,10 @@ enum class TextKey(override val template: String) : TextTemplate {
     OpenPrefilledCounter("Open counter with {count} items"),
     Increment("Add item"),
     SwitchLanguage("Español"),
+    AddInventoryItem("Add inventory item"),
+    GainExperience("Gain 10 experience"),
+    InventorySummary("Inventory: {used}/{capacity} slots"),
+    ExperienceSummary("Experience: {points}"),
 }
 
 enum class PluralKey(override val forms: Map<PluralCategory, String>) : PluralTemplate {
@@ -36,6 +40,10 @@ val spanishCatalog = languageCatalog(
     TextKey.OpenCounter("Abrir contador")
     TextKey.Increment("Añadir elemento")
     TextKey.SwitchLanguage("English")
+    TextKey.AddInventoryItem("Añadir objeto al inventario")
+    TextKey.GainExperience("Ganar 10 de experiencia")
+    TextKey.InventorySummary("Inventario: {used}/{capacity} espacios")
+    TextKey.ExperienceSummary("Experiencia: {points}")
 
     PluralKey.ItemCount {
         one("{count} elemento")

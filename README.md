@@ -19,7 +19,7 @@ cd ../GodotJvmTemplate
 ```
 
 This template consumes `com.minutesock:navkt:1` and
-`com.minutesock:localekt:3` from Maven Local. It does not build sibling sources
+`com.minutesock:localekt:5` from Maven Local. It does not build sibling sources
 automatically. Clone each standalone library separately; their locations are
 independent of the consumer after publication. Both libraries are KMP projects
 with JVM as their only initial target. This template remains JVM-only.
@@ -133,6 +133,10 @@ val spanishCatalog = languageCatalog(
     TextKey.OpenCounter("Abrir contador")
     TextKey.Increment("Añadir elemento")
     TextKey.SwitchLanguage("English")
+    TextKey.AddInventoryItem("Añadir objeto al inventario")
+    TextKey.GainExperience("Ganar 10 de experiencia")
+    TextKey.InventorySummary("Inventario: {used}/{capacity} espacios")
+    TextKey.ExperienceSummary("Experiencia: {points}")
     PluralKey.ItemCount {
         one("{count} elemento")
         other("{count} elementos")
@@ -221,8 +225,9 @@ composition.textBindings.bind(activeScope, controller.state) { state ->
 }
 ```
 
-The callback runs initially, whenever controller state changes, and whenever the
-root language collector observes a change. Language refreshes read the latest state;
+A whole-state callback runs initially, whenever controller state changes, and whenever
+the root language collector observes a change. Selector callbacks additionally filter
+unchanged selected values before rendering. Language refreshes read the latest state;
 no per-scene `language.collect` or `combine` is needed. The counter uses the same
 helper to call its component's existing `render(...)` method, including plural text.
 
@@ -238,6 +243,41 @@ choices remain in the app. It accepts a generic `bindingScope`, and consumers ca
 subclass it via protected `renderState` and `onLanguageChanged` hooks. See the
 [LocaleKt binding guide](../LocaleKt/README.md#reactive-render-bindings) for a generic
 example and customization contract.
+
+### One state with selective rendering
+
+The counter screen is a runnable selector example: increment the count, add an
+inventory item, or gain experience. Its controller owns one immutable `StateFlow`
+with independent nested sections. Each scene binding selects its own section:
+
+```kotlin
+composition.textBindings.bind(activeScope, controller.state, select = { it.inventory }) { inventory ->
+    // Only runs initially, when inventory changes, or when language changes.
+    renderInventoryText(inventory)
+}
+```
+
+A fishing/count change still evaluates the inventory selector, but an equal selection
+skips the render callback entirely. Kotlin data-class value equality supplies the
+default comparison. No unrelated Godot node properties are touched. Static localized
+captions use the state-free `bind(activeScope) { ... }` overload for initial and
+language-only updates:
+
+```kotlin
+composition.textBindings.bind(activeScope) {
+    back.text = composition.strings.resolve(TextKeyRes.back())
+    language.text = composition.strings.resolve(TextKeyRes.switchLanguage())
+}
+```
+
+This callback requires no controller state or selector and is removed when the
+scene scope is cancelled.
+
+Read [One screen state, selective rendering](docs/reactive-state-selectors.md) for
+the fishing/inventory `map { it.inventory }.distinctUntilChanged()` example,
+controller/scene responsibilities, immutable updates, callback-count expectations,
+and links to the working implementation. This is the preferred starting point for
+new screens that need one state and independently rendered UI regions.
 
 ## Validation
 
@@ -308,7 +348,7 @@ NavKt replaces KotlinNav: change `com.minutesock:kotlin-nav` to
 `com.minutesock.navkt`. Navigation behavior is unchanged. Previous Maven Local
 artifacts are retained; there are no package aliases or source substitutions.
 
-LocaleKt version 3 also publishes its Gradle plugin and marker; root publication checks
+LocaleKt version 5 also publishes its Gradle plugin and marker; root publication checks
 and publishes those alongside the runtime. Keep the plugin and runtime versions
 aligned in the version catalog.
 

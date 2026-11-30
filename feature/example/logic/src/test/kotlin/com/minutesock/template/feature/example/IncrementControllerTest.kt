@@ -8,6 +8,30 @@ import kotlinx.coroutines.*
 import kotlin.test.*
 
 class IncrementControllerTest {
+    @Test
+    fun selectorExampleUpdatesOneImmutableBranchAtATimeAndEnforcesInventoryCapacity() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val controller = IncrementController(scope, FakeNavigator(), CounterArgs(5))
+            val initial = controller.state.value
+            controller.onEvent(IncrementEvent.Increment)
+            assertEquals(6, controller.state.value.count)
+            assertSame(initial.inventory, controller.state.value.inventory)
+            assertSame(initial.experience, controller.state.value.experience)
+            val inventoryBefore = controller.state.value.inventory
+            controller.onEvent(IncrementEvent.AddInventoryItem)
+            assertEquals(listOf(1), controller.state.value.inventory.itemIds)
+            assertTrue(inventoryBefore.itemIds.isEmpty())
+            assertSame(initial.experience, controller.state.value.experience)
+            controller.onEvent(IncrementEvent.GainExperience)
+            assertEquals(10, controller.state.value.experience.points)
+            assertEquals(6, controller.state.value.count)
+            repeat(5) { controller.onEvent(IncrementEvent.AddInventoryItem) }
+            assertEquals(listOf(1, 2, 3), controller.state.value.inventory.itemIds)
+            assertTrue(controller.state.value.inventory.isFull)
+        } finally { scope.cancel() }
+    }
+
     private class FakeNavigator : AppNavigator {
         val counters = mutableListOf<Pair<CounterArgs, NavigationMode>>()
         var backs = 0

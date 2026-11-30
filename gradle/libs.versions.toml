@@ -1,5 +1,5 @@
 [versions]
-localekt = "3"
+localekt = "5"
 navkt = "1"
 kotlin = "2.4.21"
 godot-jvm = "1.0.1"

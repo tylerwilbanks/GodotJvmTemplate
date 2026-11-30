@@ -29,6 +29,22 @@ theme_override_constants/separation = 16
 [node name="counter_panel" parent="center/column" instance=ExtResource("2")]
 layout_mode = 2
 
+[node name="inventory_label" type="Label" parent="center/column"]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="add_item" type="Button" parent="center/column"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+
+[node name="experience_label" type="Label" parent="center/column"]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="gain_experience" type="Button" parent="center/column"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+
 [node name="back" type="Button" parent="center/column"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
