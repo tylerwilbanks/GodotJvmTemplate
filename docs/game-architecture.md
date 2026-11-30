@@ -49,10 +49,16 @@ properties, and execute one-time effects. They contain no game rules or direct
 repository calls. Reusable scene components render state and emit input events;
 they do not perform business operations.
 
-App composition constructs repositories, use cases, controllers, and scopes.
-Tie controllers and collectors to scene lifetime and cancel their work when the
-scene exits. Collect on the Godot main thread before touching nodes. Keep entry
-work minimal and defer optional expensive UI until essential content is ready.
+App composition constructs repositories, use cases, and controllers. Scenes use
+`val activeScope = nodeScope()` inside `_ready()`, importing `godot.coroutines.nodeScope`.
+Godot JVM provides each node's shared scope and automatically cancels it on tree
+exit. Pass that scope to controllers and collectors; scenes need no scope field or
+cleanup override. Call `nodeScope()` only while inside the tree, never in property
+initializers, and initialize render dependencies before registering bindings.
+Background/resume preserves live scenes and controller state while the process
+survives. Navigation creates new scene/controller pairs; do not detach and reattach
+existing screens or reuse controllers whose scopes have been cancelled. Collect on
+the Godot main thread before touching nodes. Keep entry work minimal and defer optional expensive UI until essential content is ready.
 Fail fast on initialization order mistakes instead of guarding `lateinit` fields
 with `::property.isInitialized`.
 

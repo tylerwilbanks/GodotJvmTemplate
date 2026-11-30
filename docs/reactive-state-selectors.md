@@ -102,7 +102,8 @@ whole-state `bind(scope, state) { ... }` API remains available.
 `SceneMain` starts one shared language observer. Use `GodotDispatchers.MainThread`
 for UI scopes and initialize every referenced node before binding: the initial
 render may run inline. Keep root scene replacement on `MainThreadDeferred`, and
-cancel scene scopes in `_exitTree`.
+use `val activeScope = nodeScope()` inside `_ready()` for automatic cancellation
+on tree exit.
 
 These are localized render bindings. Use ordinary selected flow collectors for
 nonlocalized visuals. Keep phase-entry effects, timers, sound, navigation, and

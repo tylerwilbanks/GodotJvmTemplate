@@ -43,13 +43,23 @@ establish ordering.
 
 ## Default for scene scopes
 
-For normal state observers and UI updates, prefer:
+Use Godot JVM's `nodeScope()` directly and keep a local reference for repeated use:
 
 ```kotlin
-val activeScope = CoroutineScope(
-    SupervisorJob() + GodotDispatchers.MainThread,
-)
+import godot.coroutines.nodeScope
+
+// Inside _ready(), after initializing render dependencies:
+val activeScope = nodeScope()
+val controller = composition.createWelcomeController(activeScope)
+composition.textBindings.bind(activeScope, controller.state) { state ->
+    title.text = composition.strings.resolve(state.titleText)
+}
 ```
+
+Each node gets a shared scope with `SupervisorJob` and `MainThread`, automatically
+canceled when the node exits the tree. Scenes need no scope field or manual
+cancellation override. Call `nodeScope()` only while inside the tree, such as in
+`_ready()` or later callbacks; never call it in a property initializer.
 
 This keeps updates on the correct thread without unnecessarily queueing each
 resumption. For example, a `StateFlow` collector can receive its initial value
@@ -66,55 +76,107 @@ Initialize all node references and controller state before calling
 Cancelling a screen scope disposes its binding. Root cancellation also stops the
 language collector and disposes any remaining bindings.
 
+## Scene and controller lifetime
+
+`SceneMain` and each screen have separate node scopes. Main's scope owns navigation
+collection and the localization coordinator. A screen's scope owns its controller
+work and render bindings; it ends when navigation removes that screen.
+
+Background/resume and focus changes do not remove these nodes from the tree, so
+controllers, scopes, navigation, and in-memory state remain alive while the process
+survives. This does not guarantee coroutine execution while the OS suspends the app.
+Process termination may discard all state; no disk persistence is provided.
+
+Navigation creates a fresh scene/controller pair from its entry arguments. Do not
+reuse controllers with canceled scopes or detach and reattach existing screens:
+`_ready()` normally runs once per node, so reattachment does not recreate the
+controller and bindings. A subsequent scope lookup cannot update a scope already
+injected into an existing controller.
+
 ## When deferred dispatch is useful
 
-### Returning a result through a signal
+Use deferred dispatch when another callback must finish before the operation
+starts. The template uses it for navigation; a completion signal awaited by another
+script is another case where that ordering matters.
 
-A GDScript caller might start an operation and then await its completion signal:
+### Replacing the current screen
 
-```gdscript
-worker.start_work()
-var result = await worker.work_finished
-```
+A button callback calls a controller, which updates navigation state. With an
+immediate navigation collector, that update can resume the collector inside the
+button callback and remove the screen that owns the button before the callback
+returns.
 
-If the Kotlin coroutine starts immediately and finishes without suspending, it
-can emit `work_finished` before the caller reaches `await`. The caller misses the
-signal and keeps waiting. Launching that operation with `MainThreadDeferred`
-allows `start_work()` to return before the coroutine emits its result. Explicitly
-connecting the listener before starting work is another way to establish ordering.
-
-This is a reason to defer that operation, not every coroutine in the scene.
-
-### Scene-tree changes during callbacks
-
-Immediate execution can resume observers inside the callback that changes their
-state. For example, a button callback updates navigation state and the navigation
-collector may immediately begin replacing the screen that owns the button.
-
-When an engine callback or tree operation requires postponing those changes,
-defer the actual scene-tree mutation in the app's navigation adapter. Keep this
-policy centralized. Deferred execution is not a substitute for correct lifecycle
-ownership, and ordinary UI property updates do not all need to be deferred.
-
-A specific coroutine can override its scope's default dispatcher:
+`SceneMain` defers its navigation collector so screen replacement happens after
+the requesting callback returns. Keep this policy at the consumer that changes
+the tree, covering navigation requests from every controller:
 
 ```kotlin
-scope.launch(GodotDispatchers.MainThreadDeferred) {
-    navigator.toCounter()
+// In SceneMain._ready(), after installing the navigator and starting text bindings:
+val activeScope = nodeScope()
+activeScope.launch(GodotDispatchers.MainThreadDeferred) {
+    navigator.state.collect { state ->
+        currentScene?.let { removeChild(it); it.queueFree() }
+        currentScene = createScene(sceneRegistry.resourceFor(state.destination)) { next ->
+            (next as AppScreen).apply {
+                composition = this@SceneMain.composition
+                destination = state.destination
+                navArgs = state.args
+            }
+        }
+    }
 }
 ```
 
-This example queues a navigation request until after the launching callback.
-If scene replacement must always be deferred regardless of the caller, enforce
-that at the root scene's navigation collector instead.
+The collector belongs to Main's scope, so it survives removing an individual
+screen. Screens and controllers can request navigation directly; they need no
+extra deferred launch. Arguments and composition are still injected before the
+new scene enters the tree and runs `_ready()`.
+
+This queues the initial collection and later resumptions that require dispatch.
+It does not guarantee a frame delay or that every intermediate navigation state
+will be rendered: `StateFlow` exposes the latest state and may conflate updates.
+
+### Letting a caller await a completion signal
+
+A script might start an operation and then await its completion signal:
+
+```gdscript
+worker.start_work()
+await worker.work_finished
+```
+
+If `start_work()` launches an immediate coroutine that finishes without suspending,
+it can emit `work_finished` before the caller reaches `await`. A cached result can
+make this happen even if the operation calls a suspending function.
+
+For an API with this calling pattern, launch the operation with deferred dispatch
+inside `start_work()`:
+
+```kotlin
+nodeScope().launch(GodotDispatchers.MainThreadDeferred) {
+    // Perform the operation, then emit its completion signal.
+    workFinished.emit()
+}
+```
+
+Here `workFinished` represents an already declared completion signal. The deferred
+launch lets the method return and the caller subscribe before the body starts.
+The starter currently has no such worker API; apply this pattern when adding one.
+Connecting the listener before starting the operation also establishes the order.
+
+Keep ordinary state collection and rendering on `MainThread`. Deferred dispatch
+cannot fix uninitialized render dependencies, extend a node's lifetime, or move
+expensive work off the main thread. When an operation must wait for a process
+frame, use an explicit frame wait such as `awaitNextProcess()` instead.
 
 ## Lifetime, failures, and expensive work
 
 The other parts of the scope serve separate purposes:
 
-- `CoroutineScope` owns the launched work. A manually created scope must be
-  cancelled in `_exitTree`, as the starter scenes do. Selecting a Godot
-  dispatcher does not automatically tie a custom scope to a node's lifetime.
+- `CoroutineScope` owns the launched work. `nodeScope()` delegates lifecycle
+  ownership to Godot JVM. Any separately created custom scope still needs
+  explicit cancellation by its owner; choosing a dispatcher alone does not tie it
+  to a node's lifetime.
 - `SupervisorJob` prevents one failing child coroutine from cancelling its
   siblings. It does not catch or hide exceptions; handle expected failures and
   render an appropriate state.

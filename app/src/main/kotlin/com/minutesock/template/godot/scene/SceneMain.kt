@@ -5,23 +5,22 @@ import com.minutesock.template.godot.AppScreen
 import com.minutesock.template.godot.nav.SceneNavigator
 import com.minutesock.template.godot.util.createScene
 import godot.annotation.Script
+import godot.coroutines.nodeScope
 import godot.api.Node
 import godot.coroutines.GodotDispatchers
 import godot.extension.getNodeAs
-import kotlinx.coroutines.*
+import kotlinx.coroutines.launch
 
 @Script
 class SceneMain : Node() {
     private val composition = AppComposition()
     private var currentScene: Node? = null
-    private var scope: CoroutineScope? = null
 
     override fun _ready() {
+        val activeScope = nodeScope()
         val host = requireNotNull(getNodeAs<SceneNavigator>("/root/scene_navigator"))
         val navigator = composition.navigator
         host.install { navigator }
-        val activeScope = CoroutineScope(SupervisorJob() + GodotDispatchers.MainThread)
-        scope = activeScope
         composition.textBindings.start(activeScope)
         // Tree replacement must wait until the signal/callback requesting navigation returns.
         activeScope.launch(GodotDispatchers.MainThreadDeferred) {
@@ -36,10 +35,5 @@ class SceneMain : Node() {
                 }
             }
         }
-    }
-
-    override fun _exitTree() {
-        scope?.cancel()
-        scope = null
     }
 }

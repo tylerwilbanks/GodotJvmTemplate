@@ -212,10 +212,13 @@ is included. Introduce these only when a project needs them.
 
 `AppComposition` creates LocaleKt's `LocalizedTextBindings` (import
 `com.minutesock.localekt.LocalizedTextBindings`). `SceneMain` starts it once using
-its root UI scope. Scenes
-register one render callback after resolving their node references:
+its root UI scope. Godot JVM's `nodeScope()` (import `godot.coroutines.nodeScope`)
+supplies each node's shared scope and automatically cancels it on tree exit.
+Obtain `val activeScope = nodeScope()` inside `_ready()` and register bindings after
+resolving node references and render dependencies:
 
 ```kotlin
+val activeScope = nodeScope()
 val controller = composition.createWelcomeController(activeScope)
 composition.textBindings.bind(activeScope, controller.state) { state ->
     title.text = composition.strings.resolve(state.titleText)
@@ -233,8 +236,8 @@ helper to call its component's existing `render(...)` method, including plural t
 
 `WelcomeState.prefilledCount` supplies both the label's generated resource and the
 navigation argument. Copying the state with a different count derives a matching
-resource automatically. Every screen cancels its scope in `_exitTree`, which removes
-its binding and releases node references. Root shutdown disposes all bindings. Start
+resource automatically. Tree exit automatically cancels each screen scope, removing
+its bindings and releasing node references. Root shutdown disposes all bindings. Start
 and bind on the UI thread; the root and scene scopes use `MainThread`, while only
 root navigation uses `MainThreadDeferred` for safe tree replacement. Register only
 after initializing everything that an immediate first render will touch. The shared

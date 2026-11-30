@@ -15,10 +15,7 @@ class AppComposition {
     val textBindings = LocalizedTextBindings(strings)
     val navigator = DefaultAppNavigator()
 
-    // todo have a think about this scene scope passed into controllers and what happens if scene scope is destroyed / recreated but never updated for the controller?
-    // I guess a new controller will be created in _onReady() again which will be fine?
-    // I want state preserved when you background the app and resume it, only fine to lose state when the app is killed.
-
+    // Each new screen supplies its own scope; controllers are never reused after scene exit.
     fun createWelcomeController(scope: CoroutineScope) = WelcomeController(scope, navigator)
     fun createExampleController(scope: CoroutineScope, args: CounterArgs) = IncrementController(scope, navigator, args)
 }

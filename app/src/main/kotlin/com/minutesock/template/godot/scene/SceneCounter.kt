@@ -10,22 +10,21 @@ import com.minutesock.template.godot.scene.component.SceneComponentCounterPanel
 import com.minutesock.template.feature.example.*
 import com.minutesock.template.localization.*
 import godot.annotation.Script
+import godot.coroutines.nodeScope
 import godot.api.Button
 import godot.api.Control
 import godot.api.Label
-import godot.coroutines.GodotDispatchers
 import godot.extension.connectLambda
 import godot.extension.getNodeAs
-import kotlinx.coroutines.*
 
 @Script
 class SceneCounter : Control(), AppScreen {
     override lateinit var composition: AppComposition
     override lateinit var destination: NavDest
     override lateinit var navArgs: NavArg
-    private var scope: CoroutineScope? = null
 
     override fun _ready() {
+        val activeScope = nodeScope()
         val counterPanel = requireNotNull(getNodeAs<SceneComponentCounterPanel>("center/column/counter_panel"))
         val back = requireNotNull(getNodeAs<Button>("center/column/back"))
         val language = requireNotNull(getNodeAs<Button>("center/column/language"))
@@ -33,8 +32,6 @@ class SceneCounter : Control(), AppScreen {
         val addItem = requireNotNull(getNodeAs<Button>("center/column/add_item"))
         val experienceLabel = requireNotNull(getNodeAs<Label>("center/column/experience_label"))
         val gainExperience = requireNotNull(getNodeAs<Button>("center/column/gain_experience"))
-        val activeScope = CoroutineScope(SupervisorJob() + GodotDispatchers.MainThread)
-        scope = activeScope
         val controller = composition.createExampleController(activeScope, navArgs as CounterArgs)
         counterPanel.onIncrement = { controller.onEvent(IncrementEvent.Increment) }
         back.pressed.connectLambda { controller.onEvent(IncrementEvent.Back) }
@@ -70,10 +67,5 @@ class SceneCounter : Control(), AppScreen {
             addItem.text = composition.strings.resolve(TextKeyRes.addInventoryItem())
             gainExperience.text = composition.strings.resolve(TextKeyRes.gainExperience())
         }
-    }
-
-    override fun _exitTree() {
-        scope?.cancel()
-        scope = null
     }
 }
