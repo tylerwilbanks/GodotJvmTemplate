@@ -15,3 +15,9 @@ app/gradle/
 app/godot_jvm_configuration.json
 
 .ci/
+
+app/addons/room_sqlite/*.aar
+app/addons/room_sqlite/android_dependency.txt
+
+*.keystore
+*.jks

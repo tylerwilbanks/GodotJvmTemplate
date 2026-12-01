@@ -9,9 +9,17 @@ class bindings remain in app.
 
 ## Module boundaries
 
-- `:app` is the entry point, composition root, and only module allowed to apply
+- `:app` is the entry point, composition root, and only game module allowed to apply
   the Godot plugin, depend on Godot, or import Godot APIs. It owns scenes,
   rendering, input wiring, assets, engine adapters, and concrete transitions.
+  The `:android:room-bridge` packaging module is the sole exception for Godot's
+  Android plugin API; it exposes the native SQLite library directory only.
+- `:library:data:local` owns Room entities, DAOs, database builders, and committed
+  schemas. It has no Godot, domain, or feature dependencies. Repositories map
+  database models into immutable domain values; a repository used only by one
+  feature lives in that feature, while shared repositories live in `:library:domain`.
+  Repository database operations use an injected IO dispatcher (default
+  `Dispatchers.IO`), via `withContext` and `flowOn` for observations.
 - `:feature:<name>:logic` contains engine-independent controllers, immutable
   state, input events, effects, optional ECS, and feature use cases. Controllers
   may request navigation through an injected `AppNavigator` from `:library:nav`. Add these
@@ -202,7 +210,10 @@ The single local `:library:nav` module has two project-owned files:
 - `NavDest`: an enum implementing NavKt's `NavigationDestination`. Welcome
   and Counter define their full Godot resource routes. `defaultArgs` defaults to
   the shared `EmptyNavArg`; Counter declares `CounterArgs()` instead. Immutable
-  argument classes implement `NavArg`; negative initial counts are rejected.
+  argument classes implement `NavArg`. Counter's all-null parameters select
+  persistence; complete parameters select temporary state. Partial payloads,
+  negative values, and invalid inventories are rejected. Inventory arguments are
+  defensively copied into an unmodifiable list.
 - `AppNavigator`: the feature-facing interface and small default facade. Its
   methods delegate to NavKt's `navigate(destination, mode)` instead of
   repeating stack dispatch logic.
@@ -210,8 +221,8 @@ The single local `:library:nav` module has two project-owned files:
 ```kotlin
 navigator.toWelcome() // Reset by default.
 navigator.toWelcome(mode = NavigationMode.Push)
-navigator.toCounter(CounterArgs(initialCount = 5)) // Push by default.
-navigator.toCounter(CounterArgs(initialCount = 5), mode = NavigationMode.Replace)
+navigator.toCounter(CounterArgs(initialCount = 5, initialItemIds = emptyList(), initialExperience = 0)) // Push by default.
+navigator.toCounter(CounterArgs(initialCount = 5, initialItemIds = emptyList(), initialExperience = 0), mode = NavigationMode.Replace)
 navigator.navBack()
 ```
 
@@ -238,12 +249,19 @@ including at startup, and rejects mismatches before changing state. Named method
 still provide compile-time argument checking. Use immutable payloads; the library
 does not deep-copy consumer objects.
 
-The welcome controller opens a default counter or a counter starting at 5. The
+The welcome controller opens a persisted counter or a temporary counter starting
+at 5 with explicitly empty inventory and zero experience. The
 counter also demonstrates inventory and experience sections selected from one
 immutable state; each input event changes only its relevant branch.
-`IncrementController` increments state and requests Back through its injected
-navigator. The stack retains destinations and arguments, not controller edits or
-live screens. Returning reconstructs the controller from its original arguments.
+`IncrementController` updates temporary state locally. Persisted mode loads and
+observes the repository once during initialization. Each event directly launches
+its repository operation; Back navigates independently. Mutation controls are
+enabled only in Ready state. Back is disabled during initialization and loading,
+and remains available after errors.
+App opens one Room database at `user://game.db` and closes it on root exit.
+The stack retains destinations and arguments, not controllers or live screens.
+Returning to a persisted counter reloads its saved values; temporary screens
+reconstruct their original arguments.
 Back pops when possible and otherwise falls back to Welcome. Repeated requests
 for the current destination and equal arguments are ignored, except Reset still collapses the stack.
 Transition hints remain data; app currently replaces scenes immediately.
@@ -275,7 +293,7 @@ The component has a deliberately small interface:
 counterPanel.onIncrement = { controller.onEvent(IncrementEvent.Increment) }
 composition.textBindings.bind(activeScope, controller.state) { state ->
     counterPanel.render(
-        countText = composition.strings.plural(PluralKey.ItemCount, state.count),
+        countText = composition.strings.resolve(TextKeyRes.counterValue(count = StringArg.Number(state.count))),
         incrementText = composition.strings.resolve(TextKeyRes.increment()),
     )
 }
@@ -302,3 +320,29 @@ example, children are ready before the parent screen's `_ready` runs.
 
 When trying the component in the app, check localized rendering and that each
 click increments the counter once, including after switching languages.
+
+## Room persistence and Android packaging
+
+The example uses a singleton counter row (count and experience) and related
+inventory item rows. DAOs own SQL and transactional consistency, including the
+inventory capacity guard; repositories supply the capacity rule and map sorted
+item IDs into immutable feature snapshots. Room flows feed one controller state.
+Writes start directly from input events, never from scene disposal. Back does not
+wait for in-flight writes; scene exit cancels its controller scope. Language
+switching and rendering perform no writes.
+
+`RoomCounterRepository` belongs in `:feature:example:logic` because no other
+feature uses it. Shared repository implementations may depend on data:local from
+`:library:domain`, following SlyFisher2Client; dependencies never point back from
+data:local to domain/features. Scenes call controllers, never repositories or DAOs.
+
+Android's `RoomSQLiteBridge` exposes `applicationInfo.nativeLibraryDir`. App
+passes it to the database builder, which configures the bundled SQLite driver.
+`stageRoomBridge` builds/stages the AAR and matching Maven dependency coordinate;
+the Godot editor export addon packages both. `:app:buildAndroid` depends on staging.
+The bridge contains no game rules, DAOs, or database lifecycle code.
+
+Room exports version 1 into `library/data/local/schemas`. Commit schema changes and
+provide migrations when increasing the schema version; do not use destructive
+fallback. Temporary routes never initialize or access the counter repository.
+See README for Android prerequisites and JVM tests covering persistence and controller logic.

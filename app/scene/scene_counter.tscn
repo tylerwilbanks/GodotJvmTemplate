@@ -45,6 +45,10 @@ horizontal_alignment = 1
 layout_mode = 2
 custom_minimum_size = Vector2(0, 40)
 
+[node name="status" type="Label" parent="center/column"]
+layout_mode = 2
+horizontal_alignment = 1
+
 [node name="back" type="Button" parent="center/column"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 48)

@@ -10,13 +10,13 @@ class StringResourcesTest {
         val strings = createStringResources()
         assertEquals(Language.English, strings.language.value)
         assertEquals("GodotJvmTemplate", strings.resolve(TextKeyRes.appName()))
-        assertEquals("1 item", strings.plural(PluralKey.ItemCount, 1))
-        assertEquals("2 items", strings.plural(PluralKey.ItemCount, 2))
+        assertEquals("1 inventory item", strings.plural(PluralKey.InventoryItemCount, 1))
+        assertEquals("2 inventory items", strings.plural(PluralKey.InventoryItemCount, 2))
         strings.setLanguage(Language.Spanish)
         assertEquals("Volver", strings.resolve(TextKeyRes.back()))
         assertEquals("Plantilla Godot JVM", strings.resolve(TextKeyRes.appName()))
-        assertEquals("1 elemento", strings.plural(PluralKey.ItemCount, 1))
-        assertEquals("2 elementos", strings.plural(PluralKey.ItemCount, 2))
+        assertEquals("1 objeto de inventario", strings.plural(PluralKey.InventoryItemCount, 1))
+        assertEquals("2 objetos de inventario", strings.plural(PluralKey.InventoryItemCount, 2))
         assertEquals("English", strings.resolve(TextKeyRes.switchLanguage()))
     }
 

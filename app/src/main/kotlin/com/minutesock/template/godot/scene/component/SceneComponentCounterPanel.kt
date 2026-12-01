@@ -21,6 +21,8 @@ class SceneComponentCounterPanel : PanelContainer() {
         increment.pressed.connectLambda { onIncrement() }
     }
 
+    fun setIncrementEnabled(enabled: Boolean) { increment.disabled = !enabled }
+
     fun render(countText: String, incrementText: String) {
         if (count.text != countText) count.text = countText
         if (increment.text != incrementText) increment.text = incrementText

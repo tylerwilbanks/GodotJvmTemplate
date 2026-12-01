@@ -2,7 +2,17 @@
 
 Follow [the architecture](docs/game-architecture.md).
 
-- Only `:app` may depend on Godot or import its APIs.
+- Only `:app` may depend on Godot or import its APIs, except
+  `:android:room-bridge`, which may use Godot's Android plugin API solely to
+  expose the native SQLite library directory for packaging.
+- Keep Room entities, DAOs, database construction, and schemas in `:library:data:local`.
+  Repositories used by one feature belong in that feature; shared repositories
+  belong in `:library:domain`. Repositories map database models to immutable domain
+  values and switch database work with `withContext(ioDispatcher)` (default
+  `Dispatchers.IO`); database flows use `flowOn(ioDispatcher)`. App owns the
+  `user://game.db` path, database lifetime, and dependency composition.
+- Commit Room schema exports. Add migrations for later schema versions; never
+  silently discard a user's save with destructive migration fallback.
 - Features never depend on another feature. Inject the project-defined
   `AppNavigator` from `:library:nav`; features never instantiate scenes.
 - Libraries never depend on app or features.

@@ -1,5 +1,8 @@
 package com.minutesock.template.feature.example
 
+import com.minutesock.template.feature.example.repository.CounterRepository
+import com.minutesock.template.feature.example.repository.CounterSnapshot
+import kotlinx.coroutines.flow.Flow
 import com.minutesock.template.nav.*
 import com.minutesock.navkt.*
 import com.minutesock.localekt.Language
@@ -12,7 +15,7 @@ class IncrementControllerTest {
     fun selectorExampleUpdatesOneImmutableBranchAtATimeAndEnforcesInventoryCapacity() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {
-            val controller = IncrementController(scope, FakeNavigator(), CounterArgs(5))
+            val controller = IncrementController(scope, FakeNavigator(), CounterArgs(5, emptyList(), 0), UnusedCounterRepository)
             val initial = controller.state.value
             controller.onEvent(IncrementEvent.Increment)
             assertEquals(6, controller.state.value.count)
@@ -45,7 +48,7 @@ class IncrementControllerTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {
             val navigator = FakeNavigator()
-            val controller = IncrementController(scope, navigator, CounterArgs(5))
+            val controller = IncrementController(scope, navigator, CounterArgs(5, emptyList(), 0), UnusedCounterRepository)
             assertEquals(5, controller.state.value.count)
             controller.onEvent(IncrementEvent.Increment)
             controller.onEvent(IncrementEvent.Increment)
@@ -64,14 +67,22 @@ class IncrementControllerTest {
             val controller = WelcomeController(scope, navigator)
             controller.onEvent(WelcomeEvent.OpenCounter)
             controller.onEvent(WelcomeEvent.OpenPrefilledCounter)
-            assertEquals(listOf(CounterArgs() to NavigationMode.Push, CounterArgs(5) to NavigationMode.Push), navigator.counters)
+            assertEquals(listOf(CounterArgs() to NavigationMode.Push, CounterArgs(5, emptyList(), 0) to NavigationMode.Push), navigator.counters)
             val strings = createStringResources()
             val state = controller.state.value
             assertEquals(state.prefilledCount, navigator.counters.last().first.initialCount)
-            assertEquals("Open counter with 5 items", strings.resolve(state.prefilledCounterText))
+            assertEquals("Open counter (5)", strings.resolve(state.prefilledCounterText))
             strings.setLanguage(Language.Spanish)
-            assertEquals("Abrir contador con 5 elementos", strings.resolve(state.prefilledCounterText))
-            assertEquals("Abrir contador con 8 elementos", strings.resolve(state.copy(prefilledCount = 8).prefilledCounterText))
+            assertEquals("Abrir contador (5)", strings.resolve(state.prefilledCounterText))
+            assertEquals("Abrir contador (8)", strings.resolve(state.copy(prefilledCount = 8).prefilledCounterText))
         } finally { scope.cancel() }
+    }
+
+    private object UnusedCounterRepository : CounterRepository {
+        override suspend fun initialize(): CounterSnapshot = error("Temporary counter must not access persistence")
+        override fun observe(): Flow<CounterSnapshot> = error("Temporary counter must not access persistence")
+        override suspend fun increment(): Unit = error("Temporary counter must not access persistence")
+        override suspend fun addInventoryItem(): Unit = error("Temporary counter must not access persistence")
+        override suspend fun gainExperience(): Unit = error("Temporary counter must not access persistence")
     }
 }

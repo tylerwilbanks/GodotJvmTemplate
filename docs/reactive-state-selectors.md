@@ -111,7 +111,8 @@ frame-driven animation out of callbacks that language changes can rerun.
 
 ## Working template example
 
-Open the counter from either welcome button. The screen contains three independently
+Open the counter from either welcome button. The normal route loads saved Room
+values; “Open counter (5)” explicitly supplies all values and keeps changes local. The screen contains three independently
 changing sections, with buttons to increment the counter, add an inventory item,
 and gain experience.
 
@@ -135,7 +136,7 @@ mutableState.update { current ->
 }
 ```
 
-The capacity check belongs to the controller. Disabling the add button is a visual
+The temporary-state capacity check belongs to the controller; persisted mutations also enforce it transactionally through the repository and DAO. Disabling the add button is a visual
 reflection of that rule; sending the event directly still cannot exceed capacity.
 The previous state's list remains unchanged.
 
@@ -175,9 +176,9 @@ state argument at all.
 | Add item when full | No | No | No | No |
 | Change language | Yes | Yes | Yes | Yes |
 
-The integration test counts callback invocations against the real controller and
-published LocaleKt artifact. The Godot smoke test exercises the UI, language changes,
-capacity limit, navigation, and scene re-entry.
+The JVM localization binding test counts callback invocations against the real
+controller and published LocaleKt artifact. Controller unit tests cover inventory
+capacity, navigation, and temporary-state initialization.
 
 ## Placement and granularity
 
@@ -213,3 +214,15 @@ render the latest selection regardless of this comparator.
 explicit effect/event stream for transient operations that must each be handled.
 Independent source flows can still make sense for separately owned data or lifetimes;
 selective rendering alone does not require splitting the authoritative screen state.
+
+## Persistence and selector state
+
+Persisted actions go through the feature-local repository on its injected IO
+dispatcher. Room observation maps database models to immutable snapshots, which
+update the same screen state used by the temporary route. Status is another
+immutable screen field: loading/error UI binds it separately, preserving the
+counter, inventory, and experience selectors. Events directly launch repository
+operations once the screen is ready; Back navigates independently.
+Data-layer tests verify saved values by closing and reopening a real Room database.
+Controller unit tests verify that temporary actions never access the repository
+and that reopening a temporary controller restores its navigation arguments.

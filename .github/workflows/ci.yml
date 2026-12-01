@@ -27,6 +27,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
       - name: Test and publish NavKt to Maven Local
         working-directory: .ci/NavKt
@@ -34,4 +36,4 @@ jobs:
       - name: Test and publish LocaleKt to Maven Local
         working-directory: .ci/LocaleKt
         run: ./gradlew check publishToMavenLocal --no-daemon
-      - run: ./gradlew verifyArchitecture :app:build test --no-daemon
+      - run: ./gradlew verifyArchitecture :app:build test :app:buildAndroid --no-daemon

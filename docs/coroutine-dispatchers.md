@@ -85,7 +85,13 @@ work and render bindings; it ends when navigation removes that screen.
 Background/resume and focus changes do not remove these nodes from the tree, so
 controllers, scopes, navigation, and in-memory state remain alive while the process
 survives. This does not guarantee coroutine execution while the OS suspends the app.
-Process termination may discard all state; no disk persistence is provided.
+Process termination discards in-memory state. The normal counter route commits count,
+inventory, and experience to Room through repository methods on `Dispatchers.IO`;
+reopening reloads those values. The explicit-argument counter remains temporary.
+Each persisted event launches its repository operation directly from `onEvent`.
+Back navigates independently; scene removal cancels in-flight controller work.
+Scene cancellation and IO dispatching are separate concerns: `withContext(IO)` does
+not by itself make a scene-owned operation survive scene removal.
 
 Navigation creates a fresh scene/controller pair from its entry arguments. Do not
 reuse controllers with canceled scopes or detach and reattach existing screens:

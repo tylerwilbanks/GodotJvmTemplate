@@ -15,8 +15,11 @@ enum class TextKey(override val template: String) : TextTemplate {
     Back("Back"),
     Welcome("Welcome"),
     OpenCounter("Open counter"),
-    OpenPrefilledCounter("Open counter with {count} items"),
-    Increment("Add item"),
+    OpenPrefilledCounter("Open counter ({count})"),
+    Increment("Increment counter"),
+    CounterValue("Counter: {count}"),
+    LoadingCounter("Loading saved counter…"),
+    CounterFailure("Could not load or save counter data."),
     SwitchLanguage("Español"),
     AddInventoryItem("Add inventory item"),
     GainExperience("Gain 10 experience"),
@@ -25,7 +28,7 @@ enum class TextKey(override val template: String) : TextTemplate {
 }
 
 enum class PluralKey(override val forms: Map<PluralCategory, String>) : PluralTemplate {
-    ItemCount(mapOf(PluralCategory.One to "{count} item", PluralCategory.Other to "{count} items")),
+    InventoryItemCount(mapOf(PluralCategory.One to "{count} inventory item", PluralCategory.Other to "{count} inventory items")),
 }
 
 val spanishCatalog = languageCatalog(
@@ -35,19 +38,22 @@ val spanishCatalog = languageCatalog(
 ) {
     TextKey.AppName("Plantilla Godot JVM")
     TextKey.Back("Volver")
-    TextKey.OpenPrefilledCounter("Abrir contador con {count} elementos")
+    TextKey.OpenPrefilledCounter("Abrir contador ({count})")
     TextKey.Welcome("Bienvenido")
     TextKey.OpenCounter("Abrir contador")
-    TextKey.Increment("Añadir elemento")
+    TextKey.Increment("Incrementar contador")
+    TextKey.CounterValue("Contador: {count}")
+    TextKey.LoadingCounter("Cargando contador guardado…")
+    TextKey.CounterFailure("No se pudieron cargar o guardar los datos del contador.")
     TextKey.SwitchLanguage("English")
     TextKey.AddInventoryItem("Añadir objeto al inventario")
     TextKey.GainExperience("Ganar 10 de experiencia")
     TextKey.InventorySummary("Inventario: {used}/{capacity} espacios")
     TextKey.ExperienceSummary("Experiencia: {points}")
 
-    PluralKey.ItemCount {
-        one("{count} elemento")
-        other("{count} elementos")
+    PluralKey.InventoryItemCount {
+        one("{count} objeto de inventario")
+        other("{count} objetos de inventario")
     }
 }
 

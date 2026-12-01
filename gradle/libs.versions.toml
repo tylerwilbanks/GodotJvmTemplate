@@ -1,4 +1,9 @@
 [versions]
+room = "2.8.5"
+sqlite = "2.7.1"
+ksp = "2.3.12"
+android-gradle = "8.6.1"
+godot-android = "4.7.2.stable"
 localekt = "5"
 navkt = "1"
 kotlin = "2.4.21"
@@ -7,12 +12,21 @@ coroutines = "1.10.2"
 jdk = "17"
 
 [libraries]
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
+sqlite-bundled-android = { module = "androidx.sqlite:sqlite-bundled-android", version.ref = "sqlite" }
+godot-android = { module = "org.godotengine:godot", version.ref = "godot-android" }
 localekt = { module = "com.minutesock:localekt", version.ref = "localekt" }
 navkt = { module = "com.minutesock:navkt", version.ref = "navkt" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 
 [plugins]
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+room = { id = "androidx.room", version.ref = "room" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+android-library = { id = "com.android.library", version.ref = "android-gradle" }
 localekt = { id = "com.minutesock.localekt", version.ref = "localekt" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 godot-jvm = { id = "com.utopia-rise.godot-jvm", version.ref = "godot-jvm" }

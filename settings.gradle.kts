@@ -7,6 +7,7 @@ pluginManagement {
             }
         }
         gradlePluginPortal()
+        google()
         mavenCentral()
     }
 }
@@ -28,6 +29,7 @@ dependencyResolutionManagement {
                 includeModule("com.minutesock", "localekt-jvm")
             }
         }
+        google()
         mavenCentral()
     }
 }
@@ -35,3 +37,5 @@ dependencyResolutionManagement {
 include(":app", ":library:domain", ":library:nav", ":library:localization")
 
 include(":feature:example:logic")
+
+include(":library:data:local", ":android:room-bridge")

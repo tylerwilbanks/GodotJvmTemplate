@@ -34,7 +34,7 @@ class WelcomeController(
     fun onEvent(event: WelcomeEvent) {
         when (event) {
             WelcomeEvent.OpenCounter -> navigator.toCounter()
-            WelcomeEvent.OpenPrefilledCounter -> navigator.toCounter(CounterArgs(initialCount = state.value.prefilledCount))
+            WelcomeEvent.OpenPrefilledCounter -> navigator.toCounter(CounterArgs(initialCount = state.value.prefilledCount, initialItemIds = emptyList(), initialExperience = 0))
         }
     }
 }

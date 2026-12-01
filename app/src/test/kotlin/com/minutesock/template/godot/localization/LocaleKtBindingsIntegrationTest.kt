@@ -1,5 +1,8 @@
 package com.minutesock.template.godot.localization
 
+import com.minutesock.template.feature.example.repository.CounterRepository
+import com.minutesock.template.feature.example.repository.CounterSnapshot
+import kotlinx.coroutines.flow.Flow
 import com.minutesock.localekt.Language
 import com.minutesock.localekt.LocalizedTextBindings
 import com.minutesock.template.feature.example.WelcomeState
@@ -29,7 +32,7 @@ class LocaleKtBindingsIntegrationTest {
             override fun toCounter(args: CounterArgs, mode: NavigationMode) = Unit
             override fun navBack() = Unit
         }
-        val controller = IncrementController(backgroundScope, navigator, CounterArgs())
+        val controller = IncrementController(backgroundScope, navigator, CounterArgs(0, emptyList(), 0), UnusedCounterRepository)
         val strings = createStringResources()
         val bindings = LocalizedTextBindings(strings)
         var counterRenders = 0
@@ -76,10 +79,18 @@ class LocaleKtBindingsIntegrationTest {
         runCurrent()
         strings.setLanguage(Language.Spanish)
         runCurrent()
-        assertEquals(listOf("Open counter with 5 items", "Open counter with 8 items", "Abrir contador con 8 elementos"), rendered)
+        assertEquals(listOf("Open counter (5)", "Open counter (8)", "Abrir contador (8)"), rendered)
         bindingScope.cancel()
         strings.setLanguage(Language.English)
         runCurrent()
         assertEquals(3, rendered.size)
+    }
+
+    private object UnusedCounterRepository : CounterRepository {
+        override suspend fun initialize(): CounterSnapshot = error("Temporary counter must not access persistence")
+        override fun observe(): Flow<CounterSnapshot> = error("Temporary counter must not access persistence")
+        override suspend fun increment(): Unit = error("Temporary counter must not access persistence")
+        override suspend fun addInventoryItem(): Unit = error("Temporary counter must not access persistence")
+        override suspend fun gainExperience(): Unit = error("Temporary counter must not access persistence")
     }
 }

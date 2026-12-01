@@ -32,6 +32,7 @@ class SceneCounter : Control(), AppScreen {
         val addItem = requireNotNull(getNodeAs<Button>("center/column/add_item"))
         val experienceLabel = requireNotNull(getNodeAs<Label>("center/column/experience_label"))
         val gainExperience = requireNotNull(getNodeAs<Button>("center/column/gain_experience"))
+        val status = requireNotNull(getNodeAs<Label>("center/column/status"))
         val controller = composition.createExampleController(activeScope, navArgs as CounterArgs)
         counterPanel.onIncrement = { controller.onEvent(IncrementEvent.Increment) }
         back.pressed.connectLambda { controller.onEvent(IncrementEvent.Back) }
@@ -43,7 +44,7 @@ class SceneCounter : Control(), AppScreen {
         // Every binding observes the same StateFlow. Equality of each selection gates its render.
         composition.textBindings.bind(activeScope, controller.state, select = { it.count }) { count ->
             counterPanel.render(
-                countText = composition.strings.plural(PluralKey.ItemCount, count),
+                countText = composition.strings.resolve(TextKeyRes.counterValue(count = StringArg.Number(count))),
                 incrementText = composition.strings.resolve(TextKeyRes.increment()),
             )
         }
@@ -54,11 +55,23 @@ class SceneCounter : Control(), AppScreen {
                     capacity = StringArg.Number(inventory.capacity),
                 )
             )
-            addItem.disabled = inventory.isFull
         }
         composition.textBindings.bind(activeScope, controller.state, select = { it.experience }) { experience ->
             experienceLabel.text =
                 composition.strings.resolve(TextKeyRes.experienceSummary(points = StringArg.Number(experience.points)))
+        }
+        composition.textBindings.bind(activeScope, controller.state, select = { it.status to it.inventory.isFull }) { (currentStatus, full) ->
+            val ready = currentStatus == CounterStatus.Ready
+            counterPanel.setIncrementEnabled(ready)
+            addItem.disabled = !ready || full
+            gainExperience.disabled = !ready
+            back.disabled = currentStatus == CounterStatus.Uninitialized || currentStatus == CounterStatus.Loading
+            status.text = when (currentStatus) {
+                CounterStatus.Uninitialized, CounterStatus.Loading -> composition.strings.resolve(TextKeyRes.loadingCounter())
+                CounterStatus.Error -> composition.strings.resolve(TextKeyRes.counterFailure())
+                CounterStatus.Ready -> ""
+            }
+            status.visible = !ready
         }
         // Static localized captions render initially and on language changes, without state-driven work.
         composition.textBindings.bind(activeScope) {
