@@ -14,8 +14,8 @@ enum class TextKey(override val template: String) : TextTemplate {
     AppName("GodotJvmTemplate"),
     Back("Back"),
     Welcome("Welcome"),
-    OpenCounter("Open counter"),
-    OpenPrefilledCounter("Open counter ({count})"),
+    OpenCounter("Open counter (Persist)"),
+    OpenPrefilledCounter("Open counter ({count}) (Non-Persist)"),
     Increment("Increment counter"),
     CounterValue("Counter: {count}"),
     LoadingCounter("Loading saved counter…"),
@@ -38,9 +38,9 @@ val spanishCatalog = languageCatalog(
 ) {
     TextKey.AppName("Plantilla Godot JVM")
     TextKey.Back("Volver")
-    TextKey.OpenPrefilledCounter("Abrir contador ({count})")
+    TextKey.OpenPrefilledCounter("Abrir contador ({count}) (No Persistente)")
     TextKey.Welcome("Bienvenido")
-    TextKey.OpenCounter("Abrir contador")
+    TextKey.OpenCounter("Abrir contador (Persist)")
     TextKey.Increment("Incrementar contador")
     TextKey.CounterValue("Contador: {count}")
     TextKey.LoadingCounter("Cargando contador guardado…")

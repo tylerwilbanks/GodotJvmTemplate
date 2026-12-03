@@ -79,7 +79,7 @@ class LocaleKtBindingsIntegrationTest {
         runCurrent()
         strings.setLanguage(Language.Spanish)
         runCurrent()
-        assertEquals(listOf("Open counter (5)", "Open counter (8)", "Abrir contador (8)"), rendered)
+        assertEquals(listOf("Open counter (5) (Non-Persist)", "Open counter (8) (Non-Persist)", "Abrir contador (8) (No Persistente)"), rendered)
         bindingScope.cancel()
         strings.setLanguage(Language.English)
         runCurrent()
