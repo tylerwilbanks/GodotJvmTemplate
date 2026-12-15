@@ -15,6 +15,8 @@ app/gradle/
 app/godot_jvm_configuration.json
 
 .ci/
+__pycache__/
+*.pyc
 
 app/addons/room_sqlite/*.aar
 app/addons/room_sqlite/android_dependency.txt

@@ -1,0 +1,4 @@
+interface:
+  display_name: "New Godot Project"
+  short_description: "Create a Kotlin Godot game with Room and a main menu"
+  default_prompt: "Use $new-godot-project to create a new game from my Godot JVM template."

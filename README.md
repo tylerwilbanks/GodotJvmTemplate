@@ -3,7 +3,7 @@
 A personal Kotlin/JVM game starter based on SlyFisher2Client's architecture.
 Godot game code lives in `app`; feature logic and libraries remain engine independent.
 A small Android bridge uses Godot’s plugin API only for native SQLite packaging.
-This repository is a GitHub template, not a Python Cookiecutter generator.
+This repository includes an example game, a clean project generator, and a Codex scaffolding skill.
 
 ## Requirements and run
 
@@ -69,13 +69,46 @@ from Git.
 
 ## Start your project
 
-Use GitHub's **Use this template** button, then clone the new repository.
-Change `rootProject.name` in settings and `config/name` in `app/project.godot`.
-Rename the package root `com.minutesock.template` in Kotlin sources/tests and
-move its directories; update script paths in `.tscn` files to match. Update the
-catalog's app name and README.
-Run the build and try the app after renaming. Remove or replace the example
-feature and its Gradle includes/dependencies when adding your own screens.
+Use the `$new-godot-project` Codex skill, versioned in
+[.agents/skills/new-godot-project](.agents/skills/new-godot-project/SKILL.md):
+
+> Use $new-godot-project to create Smaq with package com.minutesock.smaq.
+
+The skill collects missing name/package/destination values, generates a clean
+starter from this live checkout, and builds/verifies the result. Install a personal
+symlink to use it from other folders:
+
+```sh
+mkdir -p ~/.agents/skills
+ln -s "$PWD/.agents/skills/new-godot-project" ~/.agents/skills/new-godot-project
+```
+
+Or run the generator directly (destination must not exist):
+
+```sh
+python3 scripts/create_project.py --name Smaq --package com.minutesock.smaq --destination ../Smaq
+```
+
+Generated projects retain app/domain/nav/localization/data modules, the Room
+Android bridge, typed asset loaders, transitions, and button sounds. The example
+is replaced by a main menu with Play/Settings/Quit, a placeholder game screen,
+and Room-backed language and sound-volume settings. Packages, scene references,
+Android export identity, run configurations, schema paths, and project docs are
+renamed together. No Git history, build outputs, installed addons, machine settings,
+or credentials are copied. The existing example project remains intact.
+
+Generator source lives in `scripts/create_project.py`; starter-specific files live
+in `tools/project-starter/overlay`. Shared app infrastructure and assets come from
+the current checkout, while the overlay maintains the clean starter's behavior.
+When changing shared interfaces, update the overlay and verify a generated project:
+
+```sh
+python3 -m unittest discover -s scripts -p 'test_create_project.py'
+```
+
+Generated projects consume the same pinned published NavKt and LocaleKt artifacts;
+ensure their Maven Local prerequisites are available, then follow the generated
+README for build, runtime smoke checks, and Android packaging.
 
 ## Structure
 

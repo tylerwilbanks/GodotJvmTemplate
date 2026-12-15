@@ -1,0 +1,45 @@
+name: Verify project starter
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  starter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: python3 -m unittest discover -s scripts -p 'test_create_project.py'
+      - name: Generate clean starter
+        run: python3 scripts/create_project.py --name StarterCheck --package io.example.starter --destination ../StarterCheck
+      - name: Check out NavKt source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.NAV_KT_REPOSITORY || 'tylerwilbanks/NavKt' }}
+          ref: ${{ vars.NAV_KT_REF || 'main' }}
+          token: ${{ secrets.NAV_KT_READ_TOKEN || github.token }}
+          path: .ci/NavKt
+          persist-credentials: false
+      - name: Check out LocaleKt source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.LOCALE_KT_REPOSITORY || 'tylerwilbanks/LocaleKt' }}
+          ref: ${{ vars.LOCALE_KT_REF || 'main' }}
+          token: ${{ secrets.LOCALE_KT_READ_TOKEN || github.token }}
+          path: .ci/LocaleKt
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Publish pinned library prerequisites for CI
+        run: |
+          .ci/NavKt/gradlew -p .ci/NavKt check publishToMavenLocal --no-daemon
+          .ci/LocaleKt/gradlew -p .ci/LocaleKt check publishToMavenLocal --no-daemon
+      - name: Build and test generated starter including Android
+        working-directory: ../StarterCheck
+        run: ./gradlew verifyArchitecture :app:build test :app:buildAndroid --no-daemon

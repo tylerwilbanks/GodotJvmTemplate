@@ -29,6 +29,7 @@ Follow [the architecture](docs/game-architecture.md).
   loading, and resource-type validation; other app code loads assets through the
   entries instead of using raw paths or `ResourceLoader` directly. See the
   architecture's asset-loading convention; scenes retain their scene registry.
+  Asset classes implement the shared `Asset<T>` interface with typed `load(): T`.
 - Keep string catalogs and localization in `:library:localization`.
   Reusable localization mechanics come from `com.minutesock:localekt`; keep
   project templates, catalog languages/rules, fallback, and catalogs in this module.
