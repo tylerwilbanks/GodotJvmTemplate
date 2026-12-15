@@ -6,6 +6,7 @@ import com.minutesock.template.domain.Controller
 import com.minutesock.template.localization.TextKeyRes
 import com.minutesock.template.nav.AppNavigator
 import com.minutesock.template.nav.CounterArgs
+import com.minutesock.template.nav.SceneTransition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,8 +34,11 @@ class WelcomeController(
 
     fun onEvent(event: WelcomeEvent) {
         when (event) {
-            WelcomeEvent.OpenCounter -> navigator.toCounter()
-            WelcomeEvent.OpenPrefilledCounter -> navigator.toCounter(CounterArgs(initialCount = state.value.prefilledCount, initialItemIds = emptyList(), initialExperience = 0))
+            WelcomeEvent.OpenCounter -> navigator.toCounter(transition = SceneTransition.FadeBlack)
+            WelcomeEvent.OpenPrefilledCounter -> navigator.toCounter(
+                CounterArgs(initialCount = state.value.prefilledCount, initialItemIds = emptyList(), initialExperience = 0),
+                transition = SceneTransition.Swipe,
+            )
         }
     }
 }

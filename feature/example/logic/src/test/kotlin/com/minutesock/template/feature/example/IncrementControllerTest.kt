@@ -38,9 +38,14 @@ class IncrementControllerTest {
     private class FakeNavigator : AppNavigator {
         val counters = mutableListOf<Pair<CounterArgs, NavigationMode>>()
         var backs = 0
-        override fun toWelcome(mode: NavigationMode) = Unit
-        override fun toCounter(args: CounterArgs, mode: NavigationMode) { counters += args to mode }
-        override fun navBack() { backs++ }
+        val counterTransitions = mutableListOf<SceneTransition?>()
+        var backTransition: SceneTransition? = null
+        override fun toWelcome(mode: NavigationMode, transition: SceneTransition?) = Unit
+        override fun toCounter(args: CounterArgs, mode: NavigationMode, transition: SceneTransition?) {
+            counters += args to mode
+            counterTransitions += transition
+        }
+        override fun navBack(transition: SceneTransition?) { backs++; backTransition = transition }
     }
 
     @Test
@@ -55,6 +60,7 @@ class IncrementControllerTest {
             assertEquals(7, controller.state.value.count)
             controller.onEvent(IncrementEvent.Back)
             assertEquals(1, navigator.backs)
+            assertEquals(SceneTransition.FadeBlack, navigator.backTransition)
             assertEquals(7, controller.state.value.count)
         } finally { scope.cancel() }
     }
@@ -68,13 +74,14 @@ class IncrementControllerTest {
             controller.onEvent(WelcomeEvent.OpenCounter)
             controller.onEvent(WelcomeEvent.OpenPrefilledCounter)
             assertEquals(listOf(CounterArgs() to NavigationMode.Push, CounterArgs(5, emptyList(), 0) to NavigationMode.Push), navigator.counters)
+            assertEquals(listOf<SceneTransition?>(SceneTransition.FadeBlack, SceneTransition.Swipe), navigator.counterTransitions)
             val strings = createStringResources()
             val state = controller.state.value
             assertEquals(state.prefilledCount, navigator.counters.last().first.initialCount)
-            assertEquals("Open counter (5)", strings.resolve(state.prefilledCounterText))
+            assertEquals("Open counter (5) (Non-Persist)", strings.resolve(state.prefilledCounterText))
             strings.setLanguage(Language.Spanish)
-            assertEquals("Abrir contador (5)", strings.resolve(state.prefilledCounterText))
-            assertEquals("Abrir contador (8)", strings.resolve(state.copy(prefilledCount = 8).prefilledCounterText))
+            assertEquals("Abrir contador (5) (No Persistente)", strings.resolve(state.prefilledCounterText))
+            assertEquals("Abrir contador (8) (No Persistente)", strings.resolve(state.copy(prefilledCount = 8).prefilledCounterText))
         } finally { scope.cancel() }
     }
 

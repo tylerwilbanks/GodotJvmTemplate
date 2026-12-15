@@ -5,6 +5,7 @@ import com.minutesock.template.feature.example.repository.CounterRepository
 import com.minutesock.template.feature.example.repository.CounterSnapshot
 import com.minutesock.template.nav.AppNavigator
 import com.minutesock.template.nav.CounterArgs
+import com.minutesock.template.nav.SceneTransition
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,7 +76,7 @@ class IncrementController(
                         IncrementEvent.Increment -> counterRepository.increment()
                         IncrementEvent.AddInventoryItem -> counterRepository.addInventoryItem()
                         IncrementEvent.GainExperience -> counterRepository.gainExperience()
-                        IncrementEvent.Back -> navigator.navBack()
+                        IncrementEvent.Back -> navigator.navBack(transition = SceneTransition.FadeBlack)
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -96,7 +97,7 @@ class IncrementController(
                 IncrementEvent.GainExperience -> mutableState.update { current ->
                     current.copy(experience = current.experience.copy(points = current.experience.points + CounterSnapshot.EXPERIENCE_GAIN))
                 }
-                IncrementEvent.Back -> navigator.navBack()
+                IncrementEvent.Back -> navigator.navBack(transition = SceneTransition.FadeBlack)
             }
         }
     }

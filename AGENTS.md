@@ -23,6 +23,12 @@ Follow [the architecture](docs/game-architecture.md).
   payload is needed. App injects each entry's arguments before the scene enters the tree.
 - App owns component paths, frontend resource lookup, Godot class bindings,
   the `SceneNavigator` lifecycle adapter, dependency composition, and transitions.
+- Define a sealed asset class per packaged asset kind in app's `godot.asset`
+  package (for example, `ShaderAsset`, `TextureAsset`, or `AudioAsset`). Declare
+  individual assets as named singleton entries. These classes own resource paths,
+  loading, and resource-type validation; other app code loads assets through the
+  entries instead of using raw paths or `ResourceLoader` directly. See the
+  architecture's asset-loading convention; scenes retain their scene registry.
 - Keep string catalogs and localization in `:library:localization`.
   Reusable localization mechanics come from `com.minutesock:localekt`; keep
   project templates, catalog languages/rules, fallback, and catalogs in this module.

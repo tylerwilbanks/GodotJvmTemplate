@@ -336,6 +336,70 @@ payload's concrete type against the destination defaults before modifying state.
 Back restores the previous entry’s arguments; persisted routes then load their saved data.
 Keep argument objects immutable. See the architecture document for full wiring.
 
+Navigation methods accept an optional `transition: SceneTransition? = null` argument.
+Omitting it keeps immediate scene replacement:
+
+```kotlin
+navigator.toCounter(transition = SceneTransition.FadeBlack)
+navigator.toCounter(CounterArgs(5, emptyList(), 0), transition = SceneTransition.Swipe)
+navigator.navBack(transition = SceneTransition.FadeWhite)
+navigator.toWelcome() // Immediate; no animation.
+```
+
+The ordinary welcome button demonstrates a black fade; **Open counter (5)**
+demonstrates a diagonal shader swipe. Back uses a black fade. Fades take 0.2 seconds
+per half and Swipe takes 0.3 seconds per half. Each replaces the scene while fully
+covered. Scene input stays disabled until playback completes. New navigation
+cancels the active effect and handles the latest request, restoring input and
+clearing the previous tween/material. Back uses its own requested effect rather
+than restoring the animation of an earlier entry.
+
+### Adding a transition
+
+1. Add a `SceneTransition` enum value with a unique NavKt hint in `:library:nav`.
+   The enum contains navigation data only; shaders and Godot objects belong in app.
+2. Implement app's `SceneTransitionPlayer`. Its suspending `play(context)` controls
+   the entire sequence and calls `context.replaceScene()` exactly once when it is
+   ready to swap. The callback returns the configured, attached incoming scene.
+   It does not enforce two phases or an overlay: players can animate custom nodes
+   or capture the outgoing viewport before replacement for texture-based effects.
+3. Register a factory in `AppComposition.transitions`. Each request gets a new
+   player; startup validation requires every enum value to have a registration.
+   Neither the runner nor the navigation collector needs a new effect branch.
+
+The context supplies the root `host`, transition `layer`, shared `surface`, and
+`outgoingScene` (valid until replacement). Persistent overlay layout lives in
+`scene_main.tscn`. `FadeTransitionPlayer` demonstrates a plain surface animation;
+`SwipeTransitionPlayer` loads its shader through `ShaderAsset.SceneTransitionSwipe`
+into a fresh material and animates its progress. Shader scripts and other packaged
+asset kinds must each have a sealed asset class owning their paths and typed
+loading; consumers reference its named entries. See the
+[asset-loading convention](docs/game-architecture.md#asset-loading).
+The shader uses viewport coordinates
+and maintains its diagonal angle on resize; it works with GL Compatibility.
+
+Players must stop their own animations and release custom resources in `cleanup()`
+or `finally`, including on cancellation before a swap. `cleanup()` runs on success,
+failure, and cancellation and must not suspend. The runner resets the shared
+surface and restores scene processing. The supplied tween helper awaits engine
+completion and kills its tween in `finally`. Custom visual nodes belong under the
+transition layer and must be freed by their player. Cleanup may resume after tree
+teardown; check `GD.isInstanceValid` before touching owned nodes. Screenshot
+capture is available through normal Godot APIs; no screenshot pipeline or bonfire effect is included.
+NavKt already transports these hints, so its published dependency is unchanged.
+
+Run the Godot transition smoke checks after building:
+
+```sh
+./scripts/build_and_run_desktop.sh --headless --max-fps 120 --quit-after 1800 --script "$PWD/scripts/test_scene_transitions.gd"
+```
+
+Omit `--headless` to also check shader pixels and viewport resizing with the real
+GL Compatibility renderer. Expect `SCENE_TRANSITIONS_SMOKE_PASSED` and no errors.
+The checks exercise forward/Back playback, interruptions before/after swapping,
+material/input restoration, and owner teardown during animation. Cancelling an
+animation does not undo its navigation entry; Back still follows the actual stack.
+
 ## Updating standalone libraries
 
 LocaleKt and NavKt use consecutive integer release versions: `1`, `2`, `3`, and so

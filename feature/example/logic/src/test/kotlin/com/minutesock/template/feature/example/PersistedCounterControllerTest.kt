@@ -4,6 +4,7 @@ import com.minutesock.navkt.NavigationMode
 import com.minutesock.template.feature.example.repository.CounterRepository
 import com.minutesock.template.feature.example.repository.CounterSnapshot
 import com.minutesock.template.nav.AppNavigator
+import com.minutesock.template.nav.SceneTransition
 import com.minutesock.template.nav.CounterArgs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,6 +65,7 @@ class PersistedCounterControllerTest {
         controller.onEvent(IncrementEvent.Back)
         runCurrent()
         assertEquals(1, navigator.backs)
+        assertEquals(SceneTransition.FadeBlack, navigator.backTransition)
         assertTrue(repository.writes.isEmpty())
         repository.writeGate!!.complete(Unit)
         runCurrent()
@@ -82,6 +84,7 @@ class PersistedCounterControllerTest {
         first.onEvent(IncrementEvent.GainExperience)
         first.onEvent(IncrementEvent.Back)
         assertEquals(1, navigator.backs)
+        assertEquals(SceneTransition.FadeBlack, navigator.backTransition)
         runCurrent()
         assertEquals(6, first.state.value.count)
         assertEquals(listOf(7, 8), first.state.value.inventory.itemIds)
@@ -174,8 +177,9 @@ class PersistedCounterControllerTest {
 
     private class FakeNavigator : AppNavigator {
         var backs = 0
-        override fun toWelcome(mode: NavigationMode) = Unit
-        override fun toCounter(args: CounterArgs, mode: NavigationMode) = Unit
-        override fun navBack() { backs++ }
+        var backTransition: SceneTransition? = null
+        override fun toWelcome(mode: NavigationMode, transition: SceneTransition?) = Unit
+        override fun toCounter(args: CounterArgs, mode: NavigationMode, transition: SceneTransition?) = Unit
+        override fun navBack(transition: SceneTransition?) { backs++; backTransition = transition }
     }
 }

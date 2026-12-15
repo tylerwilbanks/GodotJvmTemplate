@@ -4,15 +4,19 @@ import com.minutesock.template.data.local.getGameDatabase
 import com.minutesock.template.godot.AppComposition
 import com.minutesock.template.godot.AppScreen
 import com.minutesock.template.godot.nav.SceneNavigator
+import com.minutesock.template.godot.nav.SceneTransitionRunner
 import com.minutesock.template.godot.util.createScene
 import godot.annotation.Script
-import godot.coroutines.nodeScope
-import godot.api.Node
+import godot.api.CanvasLayer
+import godot.api.ColorRect
 import godot.api.Engine
+import godot.api.Node
 import godot.api.OS
 import godot.api.ProjectSettings
 import godot.coroutines.GodotDispatchers
+import godot.coroutines.nodeScope
 import godot.extension.getNodeAs
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @Script
@@ -36,16 +40,24 @@ class SceneMain : Node() {
         val navigator = activeComposition.navigator
         host.install { navigator }
         activeComposition.textBindings.start(activeScope)
+        val transitions = SceneTransitionRunner(
+            this,
+            requireNotNull(getNodeAs<CanvasLayer>("transition_layer")),
+            requireNotNull(getNodeAs<ColorRect>("transition_layer/surface")),
+            activeComposition.transitions,
+        )
         // Tree replacement must wait until the signal/callback requesting navigation returns.
         activeScope.launch(GodotDispatchers.MainThreadDeferred) {
-            navigator.state.collect { state ->
-                currentScene?.let { removeChild(it); it.queueFree() }
-                currentScene = createScene(sceneRegistry.resourceFor(state.destination)) { next ->
-                    (next as AppScreen).apply {
-                        composition = activeComposition
-                        destination = state.destination
-                        navArgs = state.args
-                    }
+            navigator.state.collectLatest { state ->
+                transitions.play(state.transition, currentScene) {
+                    currentScene?.let { removeChild(it); it.queueFree() }
+                    createScene(sceneRegistry.resourceFor(state.destination)) { next ->
+                        (next as AppScreen).apply {
+                            composition = activeComposition
+                            destination = state.destination
+                            navArgs = state.args
+                        }
+                    }.also { currentScene = it }
                 }
             }
         }

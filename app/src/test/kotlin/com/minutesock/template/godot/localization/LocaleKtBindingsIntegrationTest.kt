@@ -9,6 +9,7 @@ import com.minutesock.template.feature.example.WelcomeState
 import com.minutesock.template.feature.example.IncrementController
 import com.minutesock.template.feature.example.IncrementEvent
 import com.minutesock.template.nav.AppNavigator
+import com.minutesock.template.nav.SceneTransition
 import com.minutesock.template.nav.CounterArgs
 import com.minutesock.navkt.NavigationMode
 import com.minutesock.template.localization.TextKeyRes
@@ -28,9 +29,9 @@ class LocaleKtBindingsIntegrationTest {
     @Test
     fun realControllerStateSelectorsSkipUnchangedUiRegions() = runTest {
         val navigator = object : AppNavigator {
-            override fun toWelcome(mode: NavigationMode) = Unit
-            override fun toCounter(args: CounterArgs, mode: NavigationMode) = Unit
-            override fun navBack() = Unit
+            override fun toWelcome(mode: NavigationMode, transition: SceneTransition?) = Unit
+            override fun toCounter(args: CounterArgs, mode: NavigationMode, transition: SceneTransition?) = Unit
+            override fun navBack(transition: SceneTransition?) = Unit
         }
         val controller = IncrementController(backgroundScope, navigator, CounterArgs(0, emptyList(), 0), UnusedCounterRepository)
         val strings = createStringResources()

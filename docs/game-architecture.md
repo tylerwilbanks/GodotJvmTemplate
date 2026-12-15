@@ -75,6 +75,33 @@ rendering. Use deferred dispatch where callback ordering requires it. See
 [Coroutine Dispatchers](coroutine-dispatchers.md) for timing, scope lifetime,
 signal ordering, and the current starter scopes.
 
+## Asset loading
+
+Shader scripts and other packaged assets must have a sealed class for their asset
+kind in app's `com.minutesock.template.godot.asset` package. Use `ShaderAsset` for
+shaders and introduce equivalent classes such as `TextureAsset`, `AudioAsset`,
+`FontAsset`, or `MaterialAsset` when those kinds are needed. Each individual asset
+is a named singleton entry, normally a `data object`, within its sealed class.
+
+The asset class owns its resource paths, path-building helpers, loading, and
+resource-type validation. Keep paths private and expose a typed `load()` method
+that fails with a useful path-specific error when the resource is missing or has
+the wrong type. Other app code must reference the asset entry when loading it,
+rather than repeating `res://assets/...` paths, calling `ResourceLoader` directly,
+or casting loaded resources at the call site. For example:
+
+```kotlin
+val shader = ShaderAsset.SceneTransitionSwipe.load()
+val material = ShaderMaterial().apply { this.shader = shader }
+```
+
+When adding an asset, add its file under `app/assets`, declare its entry in the
+appropriate sealed class (creating that class if needed), and use the entry from
+consumers. Godot resource types and these loaders stay in app; feature logic and
+libraries never load frontend assets. Scene loading continues through the existing
+`SceneRegistry`, `SceneComponentPath`, and `createScene` contracts, which already
+centralize scene resources; do not duplicate their definitions in asset classes.
+
 ## Controllers and state
 
 Controllers coordinate feature actions, state transitions, use cases, repositories,
@@ -249,6 +276,29 @@ including at startup, and rejects mismatches before changing state. Named method
 still provide compile-time argument checking. Use immutable payloads; the library
 does not deep-copy consumer objects.
 
+
+Navigation methods also accept `transition: SceneTransition? = null`. The project
+choices are FadeBlack, FadeWhite, and Swipe, mapped to NavKt's existing per-call
+hints. Null preserves immediate replacement; Back uses its own requested effect.
+Welcome's ordinary button and Counter's Back request FadeBlack; the prefilled
+button requests Swipe. Hints stay separate from destination payloads/back-stack arguments.
+
+App composition registers a fresh `SceneTransitionPlayer` factory per enum value.
+`SceneTransitionRunner` handles input, cleanup, and the null path, without branching
+on individual effects. Players control the full sequence through `play(context)`
+and call `context.replaceScene()` exactly once on successful completion. The
+context supplies the root host, transition layer, shared surface, and outgoing
+scene. A player may use shaders, custom nodes, or capture textures before swapping;
+it is not constrained to an overlay or two phases. The callback returns the
+configured, attached incoming scene. Persistent layout stays in `scene_main.tscn`.
+
+Fades take 0.2 seconds per half; Swipe uses a viewport-aware diagonal mask shader
+for 0.3 seconds per half. Both swap only when fully covered. The deferred root
+`collectLatest` cancels superseded playback. Players release custom resources in
+non-suspending `cleanup()`/`finally`; the runner clears the shared material/surface
+and restores current-scene processing on completion, cancellation, or failure.
+See README's transition extension example; no NavKt release is required.
+
 The welcome controller opens a persisted counter or a temporary counter starting
 at 5 with explicitly empty inventory and zero experience. The
 counter also demonstrates inventory and experience sections selected from one
@@ -264,7 +314,7 @@ Returning to a persisted counter reloads its saved values; temporary screens
 reconstruct their original arguments.
 Back pops when possible and otherwise falls back to Welcome. Repeated requests
 for the current destination and equal arguments are ignored, except Reset still collapses the stack.
-Transition hints remain data; app currently replaces scenes immediately.
+Transition hints remain data; only app interprets and plays them.
 
 ## Dependencies and validation
 
