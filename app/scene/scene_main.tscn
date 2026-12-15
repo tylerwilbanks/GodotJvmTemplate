@@ -5,6 +5,10 @@
 [node name="main" type="Node"]
 script = ExtResource("1")
 
+[node name="button_sound" type="AudioStreamPlayer" parent="."]
+volume_db = -12.0
+max_polyphony = 16
+
 [node name="transition_layer" type="CanvasLayer" parent="."]
 layer = 100
 

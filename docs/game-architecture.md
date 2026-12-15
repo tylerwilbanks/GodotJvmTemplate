@@ -78,9 +78,11 @@ signal ordering, and the current starter scopes.
 ## Asset loading
 
 Shader scripts and other packaged assets must have a sealed class for their asset
-kind in app's `com.minutesock.template.godot.asset` package. Use `ShaderAsset` for
-shaders and introduce equivalent classes such as `TextureAsset`, `AudioAsset`,
-`FontAsset`, or `MaterialAsset` when those kinds are needed. Each individual asset
+kind in app's `com.minutesock.template.godot.asset` package, implementing the shared
+`Asset<T>` interface with a typed `load(): T`. Use `ShaderAsset : Asset<Shader>` for
+shaders and `SoundAsset : Asset<AudioStream>` for sounds. Introduce equivalent
+classes such as `TextureAsset`, `FontAsset`, or `MaterialAsset` when those kinds
+are needed. Each individual asset
 is a named singleton entry, normally a `data object`, within its sealed class.
 
 The asset class owns its resource paths, path-building helpers, loading, and
@@ -93,6 +95,7 @@ or casting loaded resources at the call site. For example:
 ```kotlin
 val shader = ShaderAsset.SceneTransitionSwipe.load()
 val material = ShaderMaterial().apply { this.shader = shader }
+val buttonSound = SoundAsset.ButtonPress.load()
 ```
 
 When adding an asset, add its file under `app/assets`, declare its entry in the
@@ -101,6 +104,12 @@ consumers. Godot resource types and these loaders stay in app; feature logic and
 libraries never load frontend assets. Scene loading continues through the existing
 `SceneRegistry`, `SceneComponentPath`, and `createScene` contracts, which already
 centralize scene resources; do not duplicate their definitions in asset classes.
+
+`SceneMain` owns the button sound player and `ButtonSounds` scene-tree bindings.
+Every `BaseButton.pressed` activation plays `SoundAsset.ButtonPress`, including
+keyboard/controller activation and buttons added after startup. Removed buttons
+are disconnected, and root exit disposes the bindings. The player remains in the
+main scene across navigation, with polyphony for overlapping clicks.
 
 ## Controllers and state
 

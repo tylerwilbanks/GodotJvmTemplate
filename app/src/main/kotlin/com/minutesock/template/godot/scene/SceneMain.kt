@@ -3,10 +3,12 @@ package com.minutesock.template.godot.scene
 import com.minutesock.template.data.local.getGameDatabase
 import com.minutesock.template.godot.AppComposition
 import com.minutesock.template.godot.AppScreen
+import com.minutesock.template.godot.audio.ButtonSounds
 import com.minutesock.template.godot.nav.SceneNavigator
 import com.minutesock.template.godot.nav.SceneTransitionRunner
 import com.minutesock.template.godot.util.createScene
 import godot.annotation.Script
+import godot.api.AudioStreamPlayer
 import godot.api.CanvasLayer
 import godot.api.ColorRect
 import godot.api.Engine
@@ -23,8 +25,13 @@ import kotlinx.coroutines.launch
 class SceneMain : Node() {
     private var composition: AppComposition? = null
     private var currentScene: Node? = null
+    private var buttonSounds: ButtonSounds? = null
 
     override fun _ready() {
+        buttonSounds = ButtonSounds(
+            requireNotNull(getTree()),
+            requireNotNull(getNodeAs<AudioStreamPlayer>("button_sound")),
+        )
         val nativeLibraryDirectory = if (OS.hasFeature("android")) {
             check(Engine.hasSingleton("RoomSQLiteBridge")) { "Room SQLite Android plugin is unavailable" }
             requireNotNull(Engine.getSingleton("RoomSQLiteBridge")?.call("getNativeLibraryDirectory") as? String)
@@ -64,6 +71,8 @@ class SceneMain : Node() {
     }
 
     override fun _exitTree() {
+        buttonSounds?.close()
+        buttonSounds = null
         composition?.close()
         composition = null
     }
