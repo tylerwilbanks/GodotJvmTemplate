@@ -21,6 +21,7 @@ class CreateProjectTest(unittest.TestCase):
                     self.assertTrue((project / f".run/{name}.run.xml").is_file())
                     self.assertEqual((ROOT / "app/assets/sound/ui_button_click.wav").read_bytes(), (project / "app/assets/sound/ui_button_click.wav").read_bytes())
                     self.assertTrue((project / "gradlew").stat().st_mode & 0o100)
+                    self.assertEqual((ROOT / ".gitignore").read_text(), (project / ".gitignore").read_text())
                     for path in project.rglob("*"):
                         relative = path.relative_to(project)
                         self.assertFalse(relative.is_relative_to("feature/example"))

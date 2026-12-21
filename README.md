@@ -95,7 +95,9 @@ is replaced by a main menu with Play/Settings/Quit, a placeholder game screen,
 and Room-backed language and sound-volume settings. Packages, scene references,
 Android export identity, run configurations, schema paths, and project docs are
 renamed together. No Git history, build outputs, installed addons, machine settings,
-or credentials are copied. The existing example project remains intact.
+or credentials are copied. The template's `.gitignore` is included to keep generated
+build outputs, local settings, and signing keys out of version control.
+The existing example project remains intact.
 
 Generator source lives in `scripts/create_project.py`; starter-specific files live
 in `tools/project-starter/overlay`. Shared app infrastructure and assets come from
