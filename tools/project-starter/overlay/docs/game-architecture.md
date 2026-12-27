@@ -90,3 +90,51 @@ scene components through SceneComponentPath and sceneRegistry as they are added.
 Put companion objects at the bottom of classes. Fix initialization order rather
 than guarding lateinit properties with isInitialized. Use the generated tests as
 examples for feature behavior, real database reopen checks, and dispatcher ownership.
+
+## Fleks ECS simulation
+
+- Use Fleks ECS for gameplay simulations. The owning feature's logic module owns
+  its world, components, systems, and simulation lifecycle. Its controller drives
+  simulation through the feature API. Only that feature's API may depend on its
+  logic module, using Gradle `implementation`. Keep simulation versions isolated
+  in their respective logic modules.
+- Put components in a `.component` package and systems in a `.system` package.
+  Prefix class and file names with `Component` and `System`, respectively, such
+  as `ComponentHealth.kt`, `ComponentDmgAugment.kt`, and `SystemDamage.kt`.
+  Put each concrete charm system in its own file under `.system.charms`, with
+  names such as `SystemCharmSledgeHammer.kt`.
+- Components contain fixed-size data only. Allow scalar fields, enums, fixed-size
+  value records, and Fleks type registration. Never store arrays of any size,
+  lists, maps, sets, queues, variable-sized payloads, or references to other
+  components in a component. Split unrelated state into separate components.
+- Components contain no gameplay logic, including initialization behavior,
+  validation, normalization, computed properties, or methods that change game
+  state. Systems own that behavior. For example, converting Fear stacks to
+  Terrify belongs in `SystemFear`.
+- Use the flyweight pattern for variable-sized data. Store only an integer index
+  in the component. The owning system keeps the collection per world and resolves
+  that index. Allocate, release, and reset entries with entity and world lifetimes
+  so removed entities cannot leak data or reuse stale entries across simulations.
+- Systems and charm hooks operate on entities without depending on the simulation
+  runtime, controller, or view. Inject an internal dispatch with a convenience
+  method for appending events. The simulation owner wires dispatch to its event
+  buffer and hands the drained events to the controller after an update completes.
+  Keep queued presentation data immutable and clear the buffer when drained.
+- One simulation update resolves one complete move execution, including multi-hit
+  effects, charm hooks, and immediate reactions. Order systems explicitly and
+  resolve these effects within the same world update. A move does not require
+  repeated world updates to finish. Turn boundaries and first-team selection are
+  separate from move execution.
+- Headless simulations execute moves immediately. Interactive controllers wait
+  for presentation or animation completion before requesting the next move.
+  Presentation acknowledgments advance playback without rerunning simulation.
+- Create charm logic instances only for equipped charms on active combatants.
+  Track the owning entity, pass it to hooks such as pre-turn and post-turn, and
+  release instances when their owner leaves active combat. Hooks may update the
+  owner's components immediately during the current update. Never eagerly create
+  instances for every charm definition in the game.
+- App supplies complete battle setups, including rosters and equipped decks.
+  Keep demo selections in app and independent headless and unit-test fixtures in
+  their respective source sets. Domain owns models and content definitions.
+- Test system ordering, one-update move completion, charm ownership and lifecycle,
+  flyweight cleanup, and event draining when implementing simulation behavior.
