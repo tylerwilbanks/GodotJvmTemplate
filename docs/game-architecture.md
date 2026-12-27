@@ -453,3 +453,23 @@ See README for Android prerequisites and JVM tests covering persistence and cont
   their respective source sets. Domain owns models and content definitions.
 - Test system ordering, one-update move completion, charm ownership and lifecycle,
   flyweight cleanup, and event draining when implementing simulation behavior.
+
+## Kotlin formatting
+
+- Expand nested expressions and multiline calls onto separate lines. When a
+  call contains a multiline `when`, `if`, lambda, or nested call, put the nested
+  expression on its own indented lines. Give each closing brace, bracket, and
+  parenthesis its own line instead of stacking closing delimiters such as `})`
+  or `))`. Ordinary single-line calls remain compact.
+- Separate local helper declarations from the following execution statements
+  with a blank line.
+
+```kotlin
+val result = BattleResult(
+    when {
+        ally -> BattleOutcome.Victory
+        enemy -> BattleOutcome.Defeat
+        else -> BattleOutcome.Draw
+    }
+)
+```
